@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>スライドショー＆縦並びビューア</title>
+  <!-- PDF.js & JSZip -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
@@ -33,6 +34,8 @@
       color: var(--text-main);
       font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
     button, select {
@@ -102,6 +105,7 @@
       padding: 6px 12px;
       gap: 6px 8px;
       z-index: 20;
+      flex-shrink: 0;
     }
 
     .topbar-group {
@@ -121,7 +125,8 @@
 
     /* Main Area */
     .main {
-      height: calc(100% - var(--header-h));
+      flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       position: relative;
@@ -129,7 +134,7 @@
     }
 
     .main.has-controls {
-      height: calc(100% - var(--header-h) - var(--footer-h));
+      min-height: 0;
     }
 
     /* Dropzone */
@@ -214,6 +219,7 @@
       flex-direction: column;
       overflow: hidden;
       background: #000;
+      min-height: 0;
     }
 
     .slide-stage {
@@ -238,16 +244,12 @@
 
     .stage-inner img#slideImage {
       max-width: 100%;
-      max-height: calc(100vh - var(--header-h) - var(--footer-h) - 24px);
+      max-height: 100%;
       width: auto;
       height: auto;
       object-fit: contain;
       display: block;
       user-select: none;
-    }
-
-    .slide-view.has-thumbs .stage-inner img#slideImage {
-      max-height: calc(100vh - var(--header-h) - var(--footer-h) - 108px);
     }
 
     #drawCanvas {
@@ -358,7 +360,7 @@
       border-radius: 2px;
     }
 
-    /* Bottom Control Bar */
+    /* Bottom Control Bar (Wraps nicely into 2 rows on narrow screens) */
     .bottombar {
       min-height: var(--footer-h);
       height: auto;
@@ -371,6 +373,7 @@
       padding: 6px 10px;
       gap: 6px 10px;
       z-index: 20;
+      flex-shrink: 0;
     }
 
     @media (min-width: 1200px) {
@@ -468,7 +471,7 @@
     }
 
     input[type="range"] {
-      width: 68px;
+      width: 136px;
       accent-color: var(--accent);
       cursor: pointer;
     }
@@ -719,7 +722,7 @@
     <div class="divider"></div>
 
     <div class="topbar-group">
-      <button id="btnLoupe">拡大</button>
+      <button id="btnLoupe" type="button" title="円形ルーペ拡大鏡">🔍 拡大</button>
       <input id="loupeZoom" type="range" min="1.5" max="4" step="0.1" value="2.2" title="拡大倍率" />
       <span id="loupeZoomLabel" class="range-label">2.2x</span>
     </div>
@@ -818,7 +821,7 @@
       color: "#ef4444",
       lineWidth: 6,
       drawings: {}, // { [slideIndex]: Stroke[] }
-      fadingStrokes: [], // active fading strokes
+      fadingStrokes: [],
       activeStroke: null,
       isDrawing: false,
       fadeRafId: null,
@@ -826,7 +829,7 @@
       // Pointer (can be combined with pen)
       pointerEnabled: false,
       pointerList: [], // { id, name, url }
-      activePointerId: "laser", // "laser" or custom id
+      activePointerId: "laser",
       pointerSize: 32,
       pointerPos: null, // { x, y } normalized 0..1
 
@@ -853,6 +856,7 @@
       dropzone: document.getElementById("dropzone"),
       scrollView: document.getElementById("scrollView"),
       slideView: document.getElementById("slideView"),
+      slideStage: document.getElementById("slideStage"),
       stageInner: document.getElementById("stageInner"),
       slideImage: document.getElementById("slideImage"),
       drawCanvas: document.getElementById("drawCanvas"),
@@ -1202,7 +1206,6 @@
 
       const showSlideControls = hasSlides && state.mode === "slide";
       els.bottombar.classList.toggle("hidden", !showSlideControls);
-      els.main.classList.toggle("has-controls", showSlideControls);
 
       if (!hasSlides) {
         els.scrollView.classList.add("hidden");
@@ -1237,7 +1240,6 @@
 
     function renderThumbnails() {
       els.thumbStrip.classList.toggle("hidden", !state.showThumbs);
-      els.slideView.classList.toggle("has-thumbs", state.showThumbs);
       els.btnThumbs.classList.toggle("active", state.showThumbs);
       if (!state.showThumbs) return;
 
@@ -1473,6 +1475,7 @@
         return;
       }
       const imgRect = els.slideImage.getBoundingClientRect();
+      if (!imgRect.width || !imgRect.height) return;
       const size = 180;
       const radius = size / 2;
       const zoom = state.loupeZoom;
@@ -1497,12 +1500,13 @@
       ctx.fillRect(0, 0, size, size);
       ctx.drawImage(els.slideImage, sx - sw / 2, sy - sh / 2, sw, sh, 0, 0, size, size);
 
-      // Draw overlay canvas inside loupe
-      const dsw = (size / imgRect.width) * els.drawCanvas.width / zoom;
-      const dsh = (size / imgRect.height) * els.drawCanvas.height / zoom;
-      const dsx = state.pointerPos.x * els.drawCanvas.width;
-      const dsy = state.pointerPos.y * els.drawCanvas.height;
-      ctx.drawImage(els.drawCanvas, dsx - dsw / 2, dsy - dsh / 2, dsw, dsh, 0, 0, size, size);
+      if (els.drawCanvas.width > 0 && els.drawCanvas.height > 0) {
+        const dsw = (size / imgRect.width) * els.drawCanvas.width / zoom;
+        const dsh = (size / imgRect.height) * els.drawCanvas.height / zoom;
+        const dsx = state.pointerPos.x * els.drawCanvas.width;
+        const dsy = state.pointerPos.y * els.drawCanvas.height;
+        ctx.drawImage(els.drawCanvas, dsx - dsw / 2, dsy - dsh / 2, dsw, dsh, 0, 0, size, size);
+      }
       ctx.restore();
     }
 
@@ -1531,7 +1535,6 @@
         "* { box-sizing: border-box; margin: 0; padding: 0; }",
         "html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }",
         ".stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; background: #000; position: relative; }",
-        ".inner { position: relative; display: inline-flex; align-items: center; justify-content: center; max-width: 100vw; max-height: 100vh; }",
         "#popImg { width: 100vw; height: 100vh; object-fit: contain; display: none; user-select: none; }",
         "#popCanvas { position: absolute; left: 0; top: 0; pointer-events: none; }",
         "#popPointer { position: absolute; pointer-events: none; transform: translate(-50%, -50%); display: none; z-index: 15; }",
@@ -1882,7 +1885,7 @@
     };
 
     // Canvas & Stage Pointer Events
-    els.stageInner.addEventListener("pointermove", (e) => {
+    function handlePointerMove(e) {
       const pos = getNormalizedCoords(e);
       if (!pos) return;
       state.pointerPos = pos.inside ? { x: pos.x, y: pos.y } : null;
@@ -1895,7 +1898,10 @@
         redrawMainCanvas();
         syncPopoutDrawings(performance.now());
       }
-    });
+    }
+
+    els.stageInner.addEventListener("pointermove", handlePointerMove);
+    els.slideStage.addEventListener("pointermove", handlePointerMove);
 
     els.stageInner.addEventListener("pointerleave", () => {
       state.pointerPos = null;
