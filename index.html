@@ -219,6 +219,7 @@
       overflow: hidden;
       padding: 12px;
       min-height: 0;
+      position: relative;
     }
 
     .slide-stage img {
@@ -229,6 +230,72 @@
       object-fit: contain;
       display: block;
       user-select: none;
+    }
+
+    #drawCanvas {
+      position: absolute;
+      pointer-events: none;
+      touch-action: none;
+      z-index: 10;
+    }
+
+    #drawCanvas.drawing-active {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    /* Drawing Toolbar */
+    .draw-toolbar {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 6px 12px;
+      flex-shrink: 0;
+      z-index: 15;
+    }
+
+    .draw-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      border: 2px solid var(--border);
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.1);
+    }
+
+    .color-swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--accent);
+      transform: scale(1.1);
+    }
+
+    .width-range {
+      width: 84px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .width-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 28px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Thumbnail Strip */
@@ -390,8 +457,34 @@
 
     <!-- Slideshow View -->
     <section id="slideView" class="slide-view hidden">
-      <div class="slide-stage">
+      <div id="slideStage" class="slide-stage">
         <img id="slideImage" alt="Slide" />
+        <canvas id="drawCanvas"></canvas>
+      </div>
+      <!-- Drawing Toolbar (strictly outside the image area) -->
+      <div id="drawToolbar" class="draw-toolbar">
+        <div class="draw-group">
+          <button id="toolOff" class="active" title="選択・描画オフ">選択(OFF)</button>
+          <button id="toolPen" title="通常ペン">ペン</button>
+          <button id="toolHighlighter" title="蛍光ペン（半透明）">蛍光</button>
+          <button id="toolFade" title="フェードペン（自動で消える）">フェード</button>
+        </div>
+        <div class="draw-group" id="colorSwatches" title="ペンの色">
+          <button type="button" class="color-swatch active" data-color="#facc15" style="background:#facc15" aria-label="黄色"></button>
+          <button type="button" class="color-swatch" data-color="#ef4444" style="background:#ef4444" aria-label="赤色"></button>
+          <button type="button" class="color-swatch" data-color="#31a8ff" style="background:#31a8ff" aria-label="青色"></button>
+          <button type="button" class="color-swatch" data-color="#22c55e" style="background:#22c55e" aria-label="緑色"></button>
+          <button type="button" class="color-swatch" data-color="#f8fafc" style="background:#f8fafc" aria-label="白色"></button>
+        </div>
+        <div class="draw-group" title="線の太さ">
+          <span style="font-size:12px;color:var(--text-muted);">太さ</span>
+          <input id="penWidth" class="width-range" type="range" min="2" max="28" value="6" />
+          <span id="penWidthLabel" class="width-label">6px</span>
+        </div>
+        <div class="draw-group">
+          <button id="btnUndo" title="最後の描画を1つ戻す">1つ戻す</button>
+          <button id="btnClearDraw" class="danger" title="このスライドの描画をすべて消去">描画消去</button>
+        </div>
       </div>
       <div id="thumbStrip" class="thumb-strip hidden"></div>
     </section>
@@ -446,7 +539,18 @@
       autoTimer: null,
       loop: true,
       popoutWindow: null,
+      // Drawing state
+      tool: "off", // "off" | "pen" | "highlighter" | "fade"
+      color: "#facc15",
+      widthPx: 6,
+      drawings: {}, // { [slideIndex]: Stroke[] }
+      fadingStrokes: [], // Stroke[] with completedAt timestamp
+      activeStroke: null,
+      fadeRafId: null,
     };
+
+    const FADE_HOLD_MS = 2000;
+    const FADE_OUT_MS = 800;
 
     const els = {
       fileInput: document.getElementById("fileInput"),
@@ -461,7 +565,18 @@
       dropzone: document.getElementById("dropzone"),
       scrollView: document.getElementById("scrollView"),
       slideView: document.getElementById("slideView"),
+      slideStage: document.getElementById("slideStage"),
       slideImage: document.getElementById("slideImage"),
+      drawCanvas: document.getElementById("drawCanvas"),
+      toolOff: document.getElementById("toolOff"),
+      toolPen: document.getElementById("toolPen"),
+      toolHighlighter: document.getElementById("toolHighlighter"),
+      toolFade: document.getElementById("toolFade"),
+      colorSwatches: document.getElementById("colorSwatches"),
+      penWidth: document.getElementById("penWidth"),
+      penWidthLabel: document.getElementById("penWidthLabel"),
+      btnUndo: document.getElementById("btnUndo"),
+      btnClearDraw: document.getElementById("btnClearDraw"),
       thumbStrip: document.getElementById("thumbStrip"),
       bottombar: document.getElementById("bottombar"),
       btnPrev: document.getElementById("btnPrev"),
@@ -553,6 +668,9 @@
       });
       state.slides = [];
       state.currentIndex = 0;
+      state.drawings = {};
+      state.fadingStrokes = [];
+      state.activeStroke = null;
       renderAll();
       syncPopout();
     }
@@ -569,6 +687,8 @@
         state.currentIndex = index;
       }
 
+      state.fadingStrokes = [];
+      state.activeStroke = null;
       renderSlideOnly();
       syncPopout();
     }
@@ -689,7 +809,218 @@
           }
         });
       }
+
+      requestAnimationFrame(positionMainCanvas);
     }
+
+    // --- Drawing & Normalized Canvas Logic ---
+    function getRenderedImageRect(img, containerRect) {
+      const natW = img.naturalWidth;
+      const natH = img.naturalHeight;
+      if (!natW || !natH) return null;
+
+      const boxRect = img.getBoundingClientRect();
+      const boxW = boxRect.width;
+      const boxH = boxRect.height;
+      if (!boxW || !boxH) return null;
+
+      const natRatio = natW / natH;
+      const boxRatio = boxW / boxH;
+
+      let width, height;
+      if (boxRatio > natRatio) {
+        height = boxH;
+        width = height * natRatio;
+      } else {
+        width = boxW;
+        height = width / natRatio;
+      }
+
+      const left = boxRect.left - containerRect.left + (boxW - width) / 2;
+      const top = boxRect.top - containerRect.top + (boxH - height) / 2;
+      return { left, top, width, height };
+    }
+
+    function positionMainCanvas() {
+      const stageRect = els.slideStage.getBoundingClientRect();
+      const rect = getRenderedImageRect(els.slideImage, stageRect);
+      const canvas = els.drawCanvas;
+      if (!rect) {
+        canvas.width = 0;
+        canvas.height = 0;
+        return;
+      }
+      canvas.style.left = `${rect.left}px`;
+      canvas.style.top = `${rect.top}px`;
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `${rect.height}px`;
+      const dpr = window.devicePixelRatio || 1;
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      redrawCanvas(canvas, rect.width, rect.height, dpr);
+    }
+
+    function computeStrokeAlpha(stroke, now) {
+      if (stroke.type === "highlighter") return 0.35;
+      if (stroke.type === "fade") {
+        if (!stroke.completedAt) return 1.0;
+        const elapsed = now - stroke.completedAt;
+        if (elapsed <= FADE_HOLD_MS) return 1.0;
+        if (elapsed >= FADE_HOLD_MS + FADE_OUT_MS) return 0;
+        return 1.0 - (elapsed - FADE_HOLD_MS) / FADE_OUT_MS;
+      }
+      return 1.0;
+    }
+
+    function drawSingleStroke(ctx, stroke, cssW, cssH, alpha) {
+      if (!stroke || !stroke.points.length || alpha <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = stroke.color;
+      ctx.fillStyle = stroke.color;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      const lineW = Math.max(1, stroke.normWidth * cssW);
+      ctx.lineWidth = lineW;
+
+      if (stroke.points.length === 1) {
+        const pt = stroke.points[0];
+        ctx.beginPath();
+        ctx.arc(pt.x * cssW, pt.y * cssH, lineW / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(stroke.points[0].x * cssW, stroke.points[0].y * cssH);
+        for (let i = 1; i < stroke.points.length; i++) {
+          ctx.lineTo(stroke.points[i].x * cssW, stroke.points[i].y * cssH);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function redrawCanvas(canvas, cssW, cssH, dpr) {
+      if (!canvas || !canvas.width || !canvas.height) return;
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const now = Date.now();
+      const persistent = state.drawings[state.currentIndex] || [];
+      for (const s of persistent) {
+        drawSingleStroke(ctx, s, cssW, cssH, computeStrokeAlpha(s, now));
+      }
+      for (const s of state.fadingStrokes) {
+        drawSingleStroke(ctx, s, cssW, cssH, computeStrokeAlpha(s, now));
+      }
+      if (state.activeStroke) {
+        drawSingleStroke(ctx, state.activeStroke, cssW, cssH, computeStrokeAlpha(state.activeStroke, now));
+      }
+      ctx.restore();
+    }
+
+    function redrawAllCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      if (els.drawCanvas.width && els.drawCanvas.height) {
+        redrawCanvas(els.drawCanvas, els.drawCanvas.width / dpr, els.drawCanvas.height / dpr, dpr);
+      }
+      syncPopoutDrawings();
+    }
+
+    function startFadeLoopIfNeeded() {
+      if (state.fadeRafId || state.fadingStrokes.length === 0) return;
+      const tick = () => {
+        const now = Date.now();
+        state.fadingStrokes = state.fadingStrokes.filter(
+          (s) => !s.completedAt || now - s.completedAt < FADE_HOLD_MS + FADE_OUT_MS
+        );
+        redrawAllCanvases();
+        if (state.fadingStrokes.length > 0) {
+          state.fadeRafId = requestAnimationFrame(tick);
+        } else {
+          state.fadeRafId = null;
+        }
+      };
+      state.fadeRafId = requestAnimationFrame(tick);
+    }
+
+    function setTool(tool) {
+      state.tool = tool;
+      els.toolOff.classList.toggle("active", tool === "off");
+      els.toolPen.classList.toggle("active", tool === "pen");
+      els.toolHighlighter.classList.toggle("active", tool === "highlighter");
+      els.toolFade.classList.toggle("active", tool === "fade");
+      els.drawCanvas.classList.toggle("drawing-active", tool !== "off");
+    }
+
+    function getNormalizedPoint(e) {
+      const rect = els.drawCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      return {
+        x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+        y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)),
+      };
+    }
+
+    els.drawCanvas.addEventListener("pointerdown", (e) => {
+      if (state.tool === "off" || !state.slides.length) return;
+      const pt = getNormalizedPoint(e);
+      if (!pt) return;
+      e.preventDefault();
+      els.drawCanvas.setPointerCapture(e.pointerId);
+
+      const cssW = els.drawCanvas.getBoundingClientRect().width || 1;
+      const baseWidth = state.tool === "highlighter" ? state.widthPx * 2.5 : state.widthPx;
+      state.activeStroke = {
+        type: state.tool,
+        color: state.color,
+        normWidth: baseWidth / cssW,
+        points: [pt],
+        completedAt: null,
+      };
+      redrawAllCanvases();
+    });
+
+    els.drawCanvas.addEventListener("pointermove", (e) => {
+      if (!state.activeStroke) return;
+      const pt = getNormalizedPoint(e);
+      if (!pt) return;
+      state.activeStroke.points.push(pt);
+      redrawAllCanvases();
+    });
+
+    function finishStroke(e) {
+      if (!state.activeStroke) return;
+      if (e && els.drawCanvas.hasPointerCapture && els.drawCanvas.hasPointerCapture(e.pointerId)) {
+        els.drawCanvas.releasePointerCapture(e.pointerId);
+      }
+      const stroke = state.activeStroke;
+      state.activeStroke = null;
+      if (stroke.type === "fade") {
+        stroke.completedAt = Date.now();
+        state.fadingStrokes.push(stroke);
+        startFadeLoopIfNeeded();
+      } else {
+        if (!state.drawings[state.currentIndex]) {
+          state.drawings[state.currentIndex] = [];
+        }
+        state.drawings[state.currentIndex].push(stroke);
+      }
+      redrawAllCanvases();
+    }
+
+    els.drawCanvas.addEventListener("pointerup", finishStroke);
+    els.drawCanvas.addEventListener("pointercancel", finishStroke);
+    els.slideImage.addEventListener("load", () => {
+      positionMainCanvas();
+      syncPopoutDrawings();
+    });
+    window.addEventListener("resize", positionMainCanvas);
 
     // Pop-out window (bi-directional sync & fit-to-window scaling)
     function openPopout() {
@@ -732,6 +1063,7 @@
       align-items: center;
       justify-content: center;
       background: #000;
+      position: relative;
     }
     #popImg {
       width: 100vw;
@@ -739,6 +1071,11 @@
       object-fit: contain;
       display: block;
       user-select: none;
+    }
+    #popCanvas {
+      position: absolute;
+      pointer-events: none;
+      z-index: 10;
     }
     #emptyMsg {
       color: #94a3b8;
@@ -758,6 +1095,7 @@
       cursor: pointer;
       opacity: 0;
       transition: opacity 0.2s;
+      z-index: 20;
     }
     body:hover .fs-btn {
       opacity: 1;
@@ -765,32 +1103,48 @@
   </style>
 </head>
 <body>
-  <div class="stage">
+  <div class="stage" id="popStage">
     <img id="popImg" alt="" style="display:none;" />
+    <canvas id="popCanvas"></canvas>
     <div id="emptyMsg">メイン画面でファイルを読み込んでください</div>
   </div>
-  <button class="fs-btn" onclick="toggleFs()">全画面</button>
-  <script>
-    function toggleFs() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      } else {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === " ") {
-        e.preventDefault();
-        if (window.opener && !window.opener.closed) window.opener.postMessage({ type: "POPOUT_NEXT" }, "*");
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        if (window.opener && !window.opener.closed) window.opener.postMessage({ type: "POPOUT_PREV" }, "*");
-      }
-    });
-  <\/script>
+  <button id="popFsBtn" class="fs-btn" type="button">全画面</button>
 </body>
 </html>`);
       win.document.close();
+
+      // Attach event listeners directly to avoid nested <script> tags
+      const popFsBtn = win.document.getElementById("popFsBtn");
+      if (popFsBtn) {
+        popFsBtn.addEventListener("click", () => {
+          if (!win.document.fullscreenElement) {
+            win.document.documentElement.requestFullscreen().catch(() => {});
+          } else {
+            win.document.exitFullscreen().catch(() => {});
+          }
+        });
+      }
+
+      win.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " ") {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          prevSlide();
+        }
+      });
+
+      win.addEventListener("resize", () => {
+        syncPopoutDrawings();
+      });
+
+      const popImgEl = win.document.getElementById("popImg");
+      if (popImgEl) {
+        popImgEl.addEventListener("load", () => {
+          syncPopoutDrawings();
+        });
+      }
 
       els.btnPopout.classList.add("active");
       els.btnPopout.textContent = "別ウィンドウ表示中";
@@ -805,6 +1159,38 @@
       }, 500);
 
       syncPopout();
+    }
+
+    function syncPopoutDrawings() {
+      const win = state.popoutWindow;
+      if (!win || win.closed) return;
+      const stage = win.document.getElementById("popStage");
+      const img = win.document.getElementById("popImg");
+      const canvas = win.document.getElementById("popCanvas");
+      if (!stage || !img || !canvas) return;
+
+      if (!state.slides.length || img.style.display === "none") {
+        canvas.width = 0;
+        canvas.height = 0;
+        return;
+      }
+
+      const stageRect = stage.getBoundingClientRect();
+      const rect = getRenderedImageRect(img, stageRect);
+      if (!rect) return;
+
+      canvas.style.left = `${rect.left}px`;
+      canvas.style.top = `${rect.top}px`;
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `${rect.height}px`;
+      const dpr = win.devicePixelRatio || 1;
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      redrawCanvas(canvas, rect.width, rect.height, dpr);
     }
 
     function syncPopout() {
@@ -823,12 +1209,14 @@
         img.style.display = "none";
         emptyMsg.style.display = "block";
       }
+      syncPopoutDrawings();
     }
 
     window.addEventListener("message", (e) => {
       if (!e.data || typeof e.data !== "object") return;
       if (e.data.type === "POPOUT_NEXT") nextSlide();
       if (e.data.type === "POPOUT_PREV") prevSlide();
+      if (e.data.type === "POPOUT_RESIZE") syncPopoutDrawings();
     });
 
     window.addEventListener("beforeunload", () => {
@@ -883,6 +1271,42 @@
       } else {
         document.exitFullscreen().catch(() => {});
       }
+    };
+
+    // Drawing toolbar events
+    els.toolOff.onclick = () => setTool("off");
+    els.toolPen.onclick = () => setTool("pen");
+    els.toolHighlighter.onclick = () => setTool("highlighter");
+    els.toolFade.onclick = () => setTool("fade");
+
+    els.colorSwatches.querySelectorAll(".color-swatch").forEach((btn) => {
+      btn.onclick = () => {
+        state.color = btn.dataset.color;
+        els.colorSwatches.querySelectorAll(".color-swatch").forEach((b) =>
+          b.classList.toggle("active", b === btn)
+        );
+      };
+    });
+
+    els.penWidth.oninput = (e) => {
+      state.widthPx = Number(e.target.value);
+      els.penWidthLabel.textContent = `${state.widthPx}px`;
+    };
+
+    els.btnUndo.onclick = () => {
+      const list = state.drawings[state.currentIndex];
+      if (list && list.length) {
+        list.pop();
+        redrawAllCanvases();
+      }
+    };
+
+    els.btnClearDraw.onclick = () => {
+      if (state.drawings[state.currentIndex]) {
+        state.drawings[state.currentIndex] = [];
+      }
+      state.fadingStrokes = [];
+      redrawAllCanvases();
     };
 
     // Keyboard shortcuts
