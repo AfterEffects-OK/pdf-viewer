@@ -1,12 +1,13 @@
 # スライドショー＆縦並びビューア (pdf-viewer)
 
-PDF や複数の画像ファイルをブラウザ上で読み込み、**スライドショー表示** または **縦並びスクロール表示** で閲覧できる単一HTMLファイルのWebアプリです。スライドショー中の**ペン描画・蛍光ペン・フェードペン**や、**別ウィンドウへのリアルタイム同期（画像・描画）**に対応しています。
+PDF・PowerPoint（`.pptx`）・複数の画像ファイルをブラウザ上で読み込み、**スライドショー表示** または **縦並びスクロール表示** で閲覧できる単一HTMLファイルのWebアプリです。スライドショー中の**ペン描画・蛍光ペン・フェードペン**や、**別ウィンドウへのリアルタイム同期（画像・描画）**に対応しています。
 
 ## 主な機能
 
-- **PDF・画像のドラッグ＆ドロップ読み込み**
-  - PDF は [PDF.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js)（v3.11.174）を使用して全ページを PNG（`scale: 2.0`）として自動展開します。
-  - 画像ファイル（`PNG` / `JPG` / `WebP` / `GIF` など `image/*`）に対応しています。
+- **PDF / PPTX / 画像のドラッグ＆ドロップ読み込み**
+  - **PDF**: [PDF.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js)（v3.11.174）を使用して全ページを PNG（`scale: 2.0`）として展開します。
+  - **PowerPoint（`.pptx`）**: [JSZip](https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js)（v3.10.1）と XML パースによる簡易レンダリングで `1280px` 幅の PNG スライドへ変換します（背景色、埋め込み画像、図形塗りつぶし、テキストボックスの配置・折り返しに対応）。
+  - **画像**: `PNG` / `JPG` / `WebP` / `GIF` など（`image/*`）に対応しています。
   - 複数ファイルは日本語の自然順ソート（`Intl.Collator("ja", { numeric: true })`）で並びます。
   - ウィンドウ全体へのドラッグ＆ドロップに対応しています。
 
@@ -37,8 +38,8 @@ PDF や複数の画像ファイルをブラウザ上で読み込み、**スラ�
 
 ## 使い方
 
-1. `index.html` をブラウザで開くか、GitHub Pages 等に公開したURLにアクセスします。
-2. `ファイルを追加` / `ファイルを選択`、または画面へのドラッグ＆ドロップで PDF・画像を読み込みます。
+1. `index.html` をブラウザで開くか、[GitHub Pages](https://aftereffects-ok.github.io/pdf-viewer/) 等の公開URLにアクセスします。
+2. `ファイルを追加` / `ファイルを選択`、または画面へのドラッグ＆ドロップで PDF・PPTX・画像を読み込みます。
 3. 上部バーで **スライドショー** / **縦並び** を切り替えて閲覧します。
 4. スライドショー時は描画ツールバーでペンや蛍光・フェードを選んで注釈を入れられます。
 5. 外部モニターや配信画面へ投影したい場合は `別ウィンドウで表示` をクリックします（初回はポップアップブロックの許可が必要な場合があります）。
@@ -55,12 +56,15 @@ PDF や複数の画像ファイルをブラウザ上で読み込み、**スラ�
 ## 技術構成
 
 - HTML / CSS / Vanilla JavaScript（単一ファイル構成、`index.html`）
-- 外部ライブラリ: [PDF.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js) `3.11.174`（Worker も cdnjs から読み込み）
+- 外部ライブラリ:
+  - [PDF.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js) `3.11.174`（Worker も cdnjs から読み込み）
+  - [JSZip](https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js) `3.10.1`
 - Pointer Events API / Canvas 2D（`devicePixelRatio` 対応、正規化座標による描画）
 - サーバーサイド処理なし（ファイル展開・描画はブラウザ内で完結）
 
 ## 注意事項
 
+- `.pptx` はブラウザ内の簡易レンダラーで描画するため、複雑なアニメーション・テーマ書式・表・SmartArt・特殊効果は PowerPoint 本来の表示と異なる場合があります。
 - PDF を `scale: 2.0` の PNG データ URL として展開するため、長大な PDF ではメモリ使用量が増える場合があります。
 - `クリア` を実行するとスライド一覧とすべての描画履歴が初期化されます。
-- PDF.js の読み込みにはインターネット接続が必要です。
+- PDF.js / JSZip の読み込みにはインターネット接続が必要です。
