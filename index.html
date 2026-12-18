@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>スライドショー＆縦並びビューア</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg-base: #0b0e14;
@@ -422,7 +423,7 @@
   </style>
 </head>
 <body>
-  <input type="file" id="fileInput" accept=".pdf,image/*" multiple class="hidden" />
+  <input type="file" id="fileInput" accept=".pdf,.pptx,image/*" multiple class="hidden" />
 
   <!-- Top Toolbar -->
   <header class="topbar">
@@ -447,8 +448,8 @@
   <main id="main" class="main">
     <!-- Empty / Dropzone -->
     <section id="dropzone" class="dropzone">
-      <h2>PDF または画像をここにドロップ</h2>
-      <p>PDF（全ページを順番に展開）および PNG / JPG / WebP / GIF（ファイル名の自然順ソート）に対応しています。</p>
+      <h2>PDF / PPTX / 画像をここにドロップ</h2>
+      <p>PDF（全ページ展開）、PowerPoint（.pptx・簡易レンダリング）、および PNG / JPG / WebP / GIF（自然順ソート）に対応しています。</p>
       <button id="btnSelectEmpty" class="primary">ファイルを選択</button>
     </section>
 
@@ -619,6 +620,12 @@
           if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
             const pdfSlides = await renderPdfToSlides(file);
             added.push(...pdfSlides);
+          } else if (
+            file.name.toLowerCase().endsWith(".pptx") ||
+            file.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+          ) {
+            const pptxSlides = await renderPptxToSlides(file);
+            added.push(...pptxSlides);
           } else if (file.type.startsWith("image/")) {
             const url = URL.createObjectURL(file);
             added.push({ url, name: file.name });
@@ -657,6 +664,257 @@
         await page.render({ canvasContext: ctx, viewport }).promise;
         const dataUrl = canvas.toDataURL("image/png");
         results.push({ url: dataUrl, name: `${file.name} - p.${i}` });
+      }
+      return results;
+    }
+
+    // Simplified PPTX renderer using JSZip + XML parsing -> Canvas PNG
+    async function renderPptxToSlides(file) {
+      if (!window.JSZip) {
+        throw new Error("JSZip library is not loaded.");
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const zip = await JSZip.loadAsync(arrayBuffer);
+
+      // Default slide dimensions (16:9 in EMU: 12192000 x 6858000)
+      let slideW_EMU = 12192000;
+      let slideH_EMU = 6858000;
+      const presFile = zip.file("ppt/presentation.xml");
+      if (presFile) {
+        const presXmlText = await presFile.async("text");
+        const presDoc = new DOMParser().parseFromString(presXmlText, "application/xml");
+        const sldSz = presDoc.getElementsByTagName("p:sldSz")[0];
+        if (sldSz) {
+          const cx = Number(sldSz.getAttribute("cx"));
+          const cy = Number(sldSz.getAttribute("cy"));
+          if (cx > 0 && cy > 0) {
+            slideW_EMU = cx;
+            slideH_EMU = cy;
+          }
+        }
+      }
+
+      // Collect and sort slide XML files naturally (slide1.xml, slide2.xml, ...)
+      const slidePaths = Object.keys(zip.files)
+        .filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p))
+        .sort((a, b) => collator.compare(a, b));
+
+      if (!slidePaths.length) {
+        throw new Error("スライドが見つかりませんでした。");
+      }
+
+      const canvasW = 1280;
+      const canvasH = Math.max(360, Math.round(canvasW * (slideH_EMU / slideW_EMU)));
+      const scaleX = canvasW / slideW_EMU;
+      const scaleY = canvasH / slideH_EMU;
+
+      const results = [];
+
+      const loadImageFromZip = async (zipPath) => {
+        const entry = zip.file(zipPath);
+        if (!entry) return null;
+        const blob = await entry.async("blob");
+        const url = URL.createObjectURL(blob);
+        try {
+          const img = new Image();
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = url;
+          });
+          return { img, url };
+        } catch {
+          URL.revokeObjectURL(url);
+          return null;
+        }
+      };
+
+      const resolveRelPath = (baseDir, target) => {
+        if (!target) return "";
+        if (target.startsWith("/")) return target.slice(1);
+        const parts = (baseDir + "/" + target).split("/");
+        const out = [];
+        for (const part of parts) {
+          if (part === "..") out.pop();
+          else if (part && part !== ".") out.push(part);
+        }
+        return out.join("/");
+      };
+
+      for (let i = 0; i < slidePaths.length; i++) {
+        setLoading(true, `PPTX展開中: ${i + 1} / ${slidePaths.length} ページ`);
+        const slidePath = slidePaths[i];
+        const slideXmlText = await zip.file(slidePath).async("text");
+        const slideDoc = new DOMParser().parseFromString(slideXmlText, "application/xml");
+
+        // Parse relationships for embedded images
+        const fileName = slidePath.split("/").pop();
+        const relsPath = `ppt/slides/_rels/${fileName}.rels`;
+        const relMap = {};
+        const relsFile = zip.file(relsPath);
+        if (relsFile) {
+          const relsText = await relsFile.async("text");
+          const relsDoc = new DOMParser().parseFromString(relsText, "application/xml");
+          const rels = relsDoc.getElementsByTagName("Relationship");
+          for (const rel of rels) {
+            const id = rel.getAttribute("Id");
+            const target = rel.getAttribute("Target");
+            if (id && target) {
+              relMap[id] = resolveRelPath("ppt/slides", target);
+            }
+          }
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = canvasW;
+        canvas.height = canvasH;
+        const ctx = canvas.getContext("2d");
+
+        // Slide background color (default white)
+        let bgColor = "#ffffff";
+        const bgNode = slideDoc.getElementsByTagName("p:bg")[0];
+        if (bgNode) {
+          const srgb = bgNode.getElementsByTagName("a:srgbClr")[0];
+          if (srgb && srgb.getAttribute("val")) {
+            bgColor = "#" + srgb.getAttribute("val");
+          }
+        }
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        const spTree = slideDoc.getElementsByTagName("p:spTree")[0];
+        if (spTree) {
+          for (const child of Array.from(spTree.children)) {
+            const tag = child.tagName;
+
+            // Embedded Picture
+            if (tag === "p:pic") {
+              const blip = child.getElementsByTagName("a:blip")[0];
+              const rEmbed = blip ? blip.getAttribute("r:embed") : null;
+              const imgPath = rEmbed ? relMap[rEmbed] : null;
+              const xfrm = child.getElementsByTagName("a:xfrm")[0];
+              const off = xfrm ? xfrm.getElementsByTagName("a:off")[0] : null;
+              const ext = xfrm ? xfrm.getElementsByTagName("a:ext")[0] : null;
+              if (imgPath && off && ext) {
+                const x = Number(off.getAttribute("x")) * scaleX;
+                const y = Number(off.getAttribute("y")) * scaleY;
+                const w = Number(ext.getAttribute("cx")) * scaleX;
+                const h = Number(ext.getAttribute("cy")) * scaleY;
+                const loaded = await loadImageFromZip(imgPath);
+                if (loaded) {
+                  ctx.drawImage(loaded.img, x, y, w, h);
+                  URL.revokeObjectURL(loaded.url);
+                }
+              }
+            }
+
+            // Shape / Textbox
+            if (tag === "p:sp") {
+              const xfrm = child.getElementsByTagName("a:xfrm")[0];
+              const off = xfrm ? xfrm.getElementsByTagName("a:off")[0] : null;
+              const ext = xfrm ? xfrm.getElementsByTagName("a:ext")[0] : null;
+              const x = off ? Number(off.getAttribute("x")) * scaleX : 40;
+              const y = off ? Number(off.getAttribute("y")) * scaleY : 40;
+              const w = ext ? Number(ext.getAttribute("cx")) * scaleX : canvasW - 80;
+              const h = ext ? Number(ext.getAttribute("cy")) * scaleY : 100;
+
+              // Optional solid shape fill
+              const spPr = child.getElementsByTagName("p:spPr")[0];
+              if (spPr) {
+                const solidFill = Array.from(spPr.children).find((el) => el.tagName === "a:solidFill");
+                if (solidFill) {
+                  const srgb = solidFill.getElementsByTagName("a:srgbClr")[0];
+                  if (srgb && srgb.getAttribute("val")) {
+                    ctx.fillStyle = "#" + srgb.getAttribute("val");
+                    ctx.fillRect(x, y, w, h);
+                  }
+                }
+              }
+
+              // Text body
+              const txBody = child.getElementsByTagName("p:txBody")[0];
+              if (txBody) {
+                const paragraphs = txBody.getElementsByTagName("a:p");
+                let curY = y + 8;
+                ctx.textBaseline = "top";
+
+                for (const p of paragraphs) {
+                  const runs = p.getElementsByTagName("a:r");
+                  if (!runs.length) {
+                    curY += 16;
+                    continue;
+                  }
+
+                  // Determine alignment
+                  const pPr = p.getElementsByTagName("a:pPr")[0];
+                  const algn = pPr ? pPr.getAttribute("algn") : "l";
+
+                  // Concatenate text & take primary style from first run
+                  let lineText = "";
+                  let fontSize = 20;
+                  let isBold = false;
+                  let textColor = "#111827";
+
+                  for (let rIdx = 0; rIdx < runs.length; rIdx++) {
+                    const r = runs[rIdx];
+                    const tNode = r.getElementsByTagName("a:t")[0];
+                    if (tNode && tNode.textContent) lineText += tNode.textContent;
+                    if (rIdx === 0) {
+                      const rPr = r.getElementsByTagName("a:rPr")[0];
+                      if (rPr) {
+                        const sz = Number(rPr.getAttribute("sz"));
+                        if (sz > 0) fontSize = Math.max(10, Math.round((sz / 100) * 1.33));
+                        if (rPr.getAttribute("b") === "1") isBold = true;
+                        const srgb = rPr.getElementsByTagName("a:srgbClr")[0];
+                        if (srgb && srgb.getAttribute("val")) {
+                          textColor = "#" + srgb.getAttribute("val");
+                        }
+                      }
+                    }
+                  }
+
+                  if (!lineText.trim()) {
+                    curY += fontSize * 0.8;
+                    continue;
+                  }
+
+                  ctx.font = `${isBold ? "bold " : ""}${fontSize}px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Segoe UI", sans-serif`;
+                  ctx.fillStyle = textColor;
+
+                  // Simple character wrapping for Japanese & English
+                  const maxW = Math.max(40, w - 12);
+                  const wrappedLines = [];
+                  let buffer = "";
+                  for (const ch of lineText) {
+                    const test = buffer + ch;
+                    if (ctx.measureText(test).width > maxW && buffer.length > 0) {
+                      wrappedLines.push(buffer);
+                      buffer = ch;
+                    } else {
+                      buffer = test;
+                    }
+                  }
+                  if (buffer) wrappedLines.push(buffer);
+
+                  const lineHeight = fontSize * 1.35;
+                  for (const wLine of wrappedLines) {
+                    let drawX = x + 6;
+                    if (algn === "ctr") {
+                      drawX = x + (w - ctx.measureText(wLine).width) / 2;
+                    } else if (algn === "r") {
+                      drawX = x + w - ctx.measureText(wLine).width - 6;
+                    }
+                    ctx.fillText(wLine, drawX, curY);
+                    curY += lineHeight;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        const dataUrl = canvas.toDataURL("image/png");
+        results.push({ url: dataUrl, name: `${file.name} - p.${i + 1}` });
       }
       return results;
     }
