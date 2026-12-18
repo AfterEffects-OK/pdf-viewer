@@ -245,6 +245,11 @@
       cursor: crosshair;
     }
 
+    #drawCanvas.pointer-active {
+      pointer-events: auto;
+      cursor: none;
+    }
+
     /* Drawing Toolbar */
     .draw-toolbar {
       background: var(--bg-surface);
@@ -297,6 +302,73 @@
       min-width: 28px;
       text-align: right;
       font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Pointer List */
+    .pointer-list {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 220px;
+      overflow-x: auto;
+      padding: 2px;
+    }
+
+    .ptr-item {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 2px solid var(--border);
+      background: var(--bg-elevated);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 2px;
+    }
+
+    .ptr-item.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .ptr-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .ptr-laser-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #ef4444;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.9);
+    }
+
+    .ptr-del {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      line-height: 1;
+      border: none;
+      padding: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ptr-item:hover .ptr-del {
+      display: inline-flex;
     }
 
     /* Thumbnail Strip */
@@ -424,6 +496,7 @@
 </head>
 <body>
   <input type="file" id="fileInput" accept=".pdf,.pptx,image/*" multiple class="hidden" />
+  <input type="file" id="pointerPngInput" accept="image/png" multiple class="hidden" />
 
   <!-- Top Toolbar -->
   <header class="topbar">
@@ -462,26 +535,41 @@
         <img id="slideImage" alt="Slide" />
         <canvas id="drawCanvas"></canvas>
       </div>
-      <!-- Drawing Toolbar (strictly outside the image area) -->
+      <!-- Drawing & Pointer Toolbar (strictly outside the image area) -->
       <div id="drawToolbar" class="draw-toolbar">
         <div class="draw-group">
           <button id="toolOff" class="active" title="選択・描画オフ">選択(OFF)</button>
+          <button id="toolPointer" title="ポインター（別ウィンドウにも同期）">ポインター</button>
           <button id="toolPen" title="通常ペン">ペン</button>
           <button id="toolHighlighter" title="蛍光ペン（半透明）">蛍光</button>
           <button id="toolFade" title="フェードペン（自動で消える）">フェード</button>
         </div>
-        <div class="draw-group" id="colorSwatches" title="ペンの色">
-          <button type="button" class="color-swatch active" data-color="#facc15" style="background:#facc15" aria-label="黄色"></button>
-          <button type="button" class="color-swatch" data-color="#ef4444" style="background:#ef4444" aria-label="赤色"></button>
-          <button type="button" class="color-swatch" data-color="#31a8ff" style="background:#31a8ff" aria-label="青色"></button>
-          <button type="button" class="color-swatch" data-color="#22c55e" style="background:#22c55e" aria-label="緑色"></button>
-          <button type="button" class="color-swatch" data-color="#f8fafc" style="background:#f8fafc" aria-label="白色"></button>
+
+        <!-- Pointer Options -->
+        <div class="draw-group" id="pointerOptions">
+          <div id="pointerList" class="pointer-list" title="ポインターの選択"></div>
+          <button id="btnAddPointerPng" type="button" title="カスタムポインター用PNG画像を追加">+PNG</button>
+          <span style="font-size:12px;color:var(--text-muted);">サイズ</span>
+          <input id="pointerSize" class="width-range" type="range" min="16" max="120" value="36" />
+          <span id="pointerSizeLabel" class="width-label">36px</span>
         </div>
-        <div class="draw-group" title="線の太さ">
-          <span style="font-size:12px;color:var(--text-muted);">太さ</span>
-          <input id="penWidth" class="width-range" type="range" min="2" max="28" value="6" />
-          <span id="penWidthLabel" class="width-label">6px</span>
+
+        <!-- Pen Options -->
+        <div class="draw-group" id="penOptions">
+          <div class="draw-group" id="colorSwatches" title="ペンの色">
+            <button type="button" class="color-swatch active" data-color="#facc15" style="background:#facc15" aria-label="黄色"></button>
+            <button type="button" class="color-swatch" data-color="#ef4444" style="background:#ef4444" aria-label="赤色"></button>
+            <button type="button" class="color-swatch" data-color="#31a8ff" style="background:#31a8ff" aria-label="青色"></button>
+            <button type="button" class="color-swatch" data-color="#22c55e" style="background:#22c55e" aria-label="緑色"></button>
+            <button type="button" class="color-swatch" data-color="#f8fafc" style="background:#f8fafc" aria-label="白色"></button>
+          </div>
+          <div class="draw-group" title="線の太さ">
+            <span style="font-size:12px;color:var(--text-muted);">太さ</span>
+            <input id="penWidth" class="width-range" type="range" min="2" max="28" value="6" />
+            <span id="penWidthLabel" class="width-label">6px</span>
+          </div>
         </div>
+
         <div class="draw-group">
           <button id="btnUndo" title="最後の描画を1つ戻す">1つ戻す</button>
           <button id="btnClearDraw" class="danger" title="このスライドの描画をすべて消去">描画消去</button>
@@ -541,13 +629,18 @@
       loop: true,
       popoutWindow: null,
       // Drawing state
-      tool: "off", // "off" | "pen" | "highlighter" | "fade"
+      tool: "off", // "off" | "pointer" | "pen" | "highlighter" | "fade"
       color: "#facc15",
       widthPx: 6,
       drawings: {}, // { [slideIndex]: Stroke[] }
       fadingStrokes: [], // Stroke[] with completedAt timestamp
       activeStroke: null,
       fadeRafId: null,
+      // Pointer state
+      pointerPos: null, // { x, y } normalized 0..1
+      pointerSizePx: 36,
+      customPointers: [], // { id, name, url, img }
+      selectedPointerId: "laser", // "laser" | custom id
     };
 
     const FADE_HOLD_MS = 2000;
@@ -555,6 +648,7 @@
 
     const els = {
       fileInput: document.getElementById("fileInput"),
+      pointerPngInput: document.getElementById("pointerPngInput"),
       btnAdd: document.getElementById("btnAdd"),
       btnSelectEmpty: document.getElementById("btnSelectEmpty"),
       btnClear: document.getElementById("btnClear"),
@@ -570,9 +664,14 @@
       slideImage: document.getElementById("slideImage"),
       drawCanvas: document.getElementById("drawCanvas"),
       toolOff: document.getElementById("toolOff"),
+      toolPointer: document.getElementById("toolPointer"),
       toolPen: document.getElementById("toolPen"),
       toolHighlighter: document.getElementById("toolHighlighter"),
       toolFade: document.getElementById("toolFade"),
+      pointerList: document.getElementById("pointerList"),
+      btnAddPointerPng: document.getElementById("btnAddPointerPng"),
+      pointerSize: document.getElementById("pointerSize"),
+      pointerSizeLabel: document.getElementById("pointerSizeLabel"),
       colorSwatches: document.getElementById("colorSwatches"),
       penWidth: document.getElementById("penWidth"),
       penWidthLabel: document.getElementById("penWidthLabel"),
@@ -676,7 +775,6 @@
       const arrayBuffer = await file.arrayBuffer();
       const zip = await JSZip.loadAsync(arrayBuffer);
 
-      // Default slide dimensions (16:9 in EMU: 12192000 x 6858000)
       let slideW_EMU = 12192000;
       let slideH_EMU = 6858000;
       const presFile = zip.file("ppt/presentation.xml");
@@ -694,7 +792,6 @@
         }
       }
 
-      // Collect and sort slide XML files naturally (slide1.xml, slide2.xml, ...)
       const slidePaths = Object.keys(zip.files)
         .filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p))
         .sort((a, b) => collator.compare(a, b));
@@ -747,7 +844,6 @@
         const slideXmlText = await zip.file(slidePath).async("text");
         const slideDoc = new DOMParser().parseFromString(slideXmlText, "application/xml");
 
-        // Parse relationships for embedded images
         const fileName = slidePath.split("/").pop();
         const relsPath = `ppt/slides/_rels/${fileName}.rels`;
         const relMap = {};
@@ -770,7 +866,6 @@
         canvas.height = canvasH;
         const ctx = canvas.getContext("2d");
 
-        // Slide background color (default white)
         let bgColor = "#ffffff";
         const bgNode = slideDoc.getElementsByTagName("p:bg")[0];
         if (bgNode) {
@@ -787,7 +882,6 @@
           for (const child of Array.from(spTree.children)) {
             const tag = child.tagName;
 
-            // Embedded Picture
             if (tag === "p:pic") {
               const blip = child.getElementsByTagName("a:blip")[0];
               const rEmbed = blip ? blip.getAttribute("r:embed") : null;
@@ -808,7 +902,6 @@
               }
             }
 
-            // Shape / Textbox
             if (tag === "p:sp") {
               const xfrm = child.getElementsByTagName("a:xfrm")[0];
               const off = xfrm ? xfrm.getElementsByTagName("a:off")[0] : null;
@@ -818,7 +911,6 @@
               const w = ext ? Number(ext.getAttribute("cx")) * scaleX : canvasW - 80;
               const h = ext ? Number(ext.getAttribute("cy")) * scaleY : 100;
 
-              // Optional solid shape fill
               const spPr = child.getElementsByTagName("p:spPr")[0];
               if (spPr) {
                 const solidFill = Array.from(spPr.children).find((el) => el.tagName === "a:solidFill");
@@ -831,7 +923,6 @@
                 }
               }
 
-              // Text body
               const txBody = child.getElementsByTagName("p:txBody")[0];
               if (txBody) {
                 const paragraphs = txBody.getElementsByTagName("a:p");
@@ -845,11 +936,9 @@
                     continue;
                   }
 
-                  // Determine alignment
                   const pPr = p.getElementsByTagName("a:pPr")[0];
                   const algn = pPr ? pPr.getAttribute("algn") : "l";
 
-                  // Concatenate text & take primary style from first run
                   let lineText = "";
                   let fontSize = 20;
                   let isBold = false;
@@ -881,7 +970,6 @@
                   ctx.font = `${isBold ? "bold " : ""}${fontSize}px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Segoe UI", sans-serif`;
                   ctx.fillStyle = textColor;
 
-                  // Simple character wrapping for Japanese & English
                   const maxW = Math.max(40, w - 12);
                   const wrappedLines = [];
                   let buffer = "";
@@ -929,6 +1017,7 @@
       state.drawings = {};
       state.fadingStrokes = [];
       state.activeStroke = null;
+      state.pointerPos = null;
       renderAll();
       syncPopout();
     }
@@ -981,6 +1070,83 @@
       state.autoTimer = null;
       els.btnAutoPlay.classList.remove("active");
       els.btnAutoPlay.textContent = "自動再生";
+    }
+
+    function renderPointerList() {
+      els.pointerList.innerHTML = "";
+
+      // Default red laser pointer
+      const laserBtn = document.createElement("div");
+      laserBtn.className = "ptr-item" + (state.selectedPointerId === "laser" ? " active" : "");
+      laserBtn.title = "赤いレーザーポインター";
+      const dot = document.createElement("div");
+      dot.className = "ptr-laser-dot";
+      laserBtn.appendChild(dot);
+      laserBtn.onclick = () => {
+        state.selectedPointerId = "laser";
+        setTool("pointer");
+        renderPointerList();
+        redrawAllCanvases();
+      };
+      els.pointerList.appendChild(laserBtn);
+
+      // Custom uploaded PNG pointers
+      state.customPointers.forEach((ptr) => {
+        const item = document.createElement("div");
+        item.className = "ptr-item" + (state.selectedPointerId === ptr.id ? " active" : "");
+        item.title = ptr.name;
+        const img = document.createElement("img");
+        img.src = ptr.url;
+        img.alt = ptr.name;
+        item.appendChild(img);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "ptr-del";
+        delBtn.textContent = "×";
+        delBtn.title = "削除";
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (ptr.url.startsWith("blob:")) URL.revokeObjectURL(ptr.url);
+          state.customPointers = state.customPointers.filter((p) => p.id !== ptr.id);
+          if (state.selectedPointerId === ptr.id) {
+            state.selectedPointerId = "laser";
+          }
+          renderPointerList();
+          redrawAllCanvases();
+        };
+        item.appendChild(delBtn);
+
+        item.onclick = () => {
+          state.selectedPointerId = ptr.id;
+          setTool("pointer");
+          renderPointerList();
+          redrawAllCanvases();
+        };
+        els.pointerList.appendChild(item);
+      });
+    }
+
+    async function handlePointerPngFiles(fileList) {
+      const files = Array.from(fileList).filter((f) => f.type === "image/png" || f.name.toLowerCase().endsWith(".png"));
+      if (!files.length) return;
+      for (const file of files) {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = url;
+        });
+        const id = "ptr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        state.customPointers.push({ id, name: file.name, url, img });
+        state.selectedPointerId = id;
+      }
+      els.pointerPngInput.value = "";
+      setTool("pointer");
+      renderPointerList();
+      redrawAllCanvases();
+      showToast(`${files.length} 件のポインターPNGを追加しました`);
     }
 
     function renderAll() {
@@ -1161,6 +1327,49 @@
       ctx.restore();
     }
 
+    function drawPointer(ctx, cssW, cssH) {
+      if (state.tool !== "pointer" || !state.pointerPos) return;
+      const px = state.pointerPos.x * cssW;
+      const py = state.pointerPos.y * cssH;
+
+      // Scale pointer relative to canvas width so main & pop-out match proportionally
+      const mainRect = els.drawCanvas.getBoundingClientRect();
+      const baseW = mainRect.width || cssW || 1;
+      const size = (state.pointerSizePx / baseW) * cssW;
+
+      if (state.selectedPointerId === "laser") {
+        const radius = Math.max(4, size * 0.25);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, radius * 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(239, 68, 68, 0.95)";
+        ctx.shadowColor = "#ef4444";
+        ctx.shadowBlur = radius * 1.5;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(px, py, radius * 0.4, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.restore();
+      } else {
+        const ptr = state.customPointers.find((p) => p.id === state.selectedPointerId);
+        if (ptr && ptr.img && ptr.img.complete) {
+          const aspect = (ptr.img.naturalHeight || 1) / (ptr.img.naturalWidth || 1);
+          const drawW = size;
+          const drawH = size * aspect;
+          ctx.save();
+          ctx.drawImage(ptr.img, px - drawW / 2, py - drawH / 2, drawW, drawH);
+          ctx.restore();
+        }
+      }
+    }
+
     function redrawCanvas(canvas, cssW, cssH, dpr) {
       if (!canvas || !canvas.width || !canvas.height) return;
       const ctx = canvas.getContext("2d");
@@ -1179,6 +1388,7 @@
       if (state.activeStroke) {
         drawSingleStroke(ctx, state.activeStroke, cssW, cssH, computeStrokeAlpha(state.activeStroke, now));
       }
+      drawPointer(ctx, cssW, cssH);
       ctx.restore();
     }
 
@@ -1210,10 +1420,18 @@
     function setTool(tool) {
       state.tool = tool;
       els.toolOff.classList.toggle("active", tool === "off");
+      els.toolPointer.classList.toggle("active", tool === "pointer");
       els.toolPen.classList.toggle("active", tool === "pen");
       els.toolHighlighter.classList.toggle("active", tool === "highlighter");
       els.toolFade.classList.toggle("active", tool === "fade");
-      els.drawCanvas.classList.toggle("drawing-active", tool !== "off");
+
+      const isDraw = tool === "pen" || tool === "highlighter" || tool === "fade";
+      els.drawCanvas.classList.toggle("drawing-active", isDraw);
+      els.drawCanvas.classList.toggle("pointer-active", tool === "pointer");
+      if (tool !== "pointer") {
+        state.pointerPos = null;
+      }
+      redrawAllCanvases();
     }
 
     function getNormalizedPoint(e) {
@@ -1226,7 +1444,7 @@
     }
 
     els.drawCanvas.addEventListener("pointerdown", (e) => {
-      if (state.tool === "off" || !state.slides.length) return;
+      if (state.tool === "off" || state.tool === "pointer" || !state.slides.length) return;
       const pt = getNormalizedPoint(e);
       if (!pt) return;
       e.preventDefault();
@@ -1245,11 +1463,23 @@
     });
 
     els.drawCanvas.addEventListener("pointermove", (e) => {
+      if (state.tool === "pointer") {
+        state.pointerPos = getNormalizedPoint(e);
+        redrawAllCanvases();
+        return;
+      }
       if (!state.activeStroke) return;
       const pt = getNormalizedPoint(e);
       if (!pt) return;
       state.activeStroke.points.push(pt);
       redrawAllCanvases();
+    });
+
+    els.drawCanvas.addEventListener("pointerleave", () => {
+      if (state.tool === "pointer") {
+        state.pointerPos = null;
+        redrawAllCanvases();
+      }
     });
 
     function finishStroke(e) {
@@ -1371,7 +1601,6 @@
 </html>`);
       win.document.close();
 
-      // Attach event listeners directly to avoid nested <script> tags
       const popFsBtn = win.document.getElementById("popFsBtn");
       if (popFsBtn) {
         popFsBtn.addEventListener("click", () => {
@@ -1470,13 +1699,6 @@
       syncPopoutDrawings();
     }
 
-    window.addEventListener("message", (e) => {
-      if (!e.data || typeof e.data !== "object") return;
-      if (e.data.type === "POPOUT_NEXT") nextSlide();
-      if (e.data.type === "POPOUT_PREV") prevSlide();
-      if (e.data.type === "POPOUT_RESIZE") syncPopoutDrawings();
-    });
-
     window.addEventListener("beforeunload", () => {
       if (state.popoutWindow && !state.popoutWindow.closed) {
         state.popoutWindow.close();
@@ -1531,11 +1753,20 @@
       }
     };
 
-    // Drawing toolbar events
+    // Drawing & Pointer toolbar events
     els.toolOff.onclick = () => setTool("off");
+    els.toolPointer.onclick = () => setTool("pointer");
     els.toolPen.onclick = () => setTool("pen");
     els.toolHighlighter.onclick = () => setTool("highlighter");
     els.toolFade.onclick = () => setTool("fade");
+
+    els.btnAddPointerPng.onclick = () => els.pointerPngInput.click();
+    els.pointerPngInput.onchange = (e) => handlePointerPngFiles(e.target.files);
+    els.pointerSize.oninput = (e) => {
+      state.pointerSizePx = Number(e.target.value);
+      els.pointerSizeLabel.textContent = `${state.pointerSizePx}px`;
+      redrawAllCanvases();
+    };
 
     els.colorSwatches.querySelectorAll(".color-swatch").forEach((btn) => {
       btn.onclick = () => {
@@ -1594,6 +1825,9 @@
         handleFiles(e.dataTransfer.files);
       }
     });
+
+    // Initial render
+    renderPointerList();
   </script>
 </body>
 </html>
