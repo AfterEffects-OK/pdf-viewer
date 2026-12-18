@@ -42,7 +42,7 @@
       background: var(--bg-elevated);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 6px 12px;
+      padding: 5px 10px;
       cursor: pointer;
       transition: background 0.15s, border-color 0.15s;
       display: inline-flex;
@@ -91,27 +91,31 @@
 
     /* Header */
     .topbar {
-      height: var(--header-h);
+      min-height: var(--header-h);
+      height: auto;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px;
-      gap: 8px;
+      padding: 6px 12px;
+      gap: 6px 8px;
       z-index: 20;
     }
 
     .topbar-group {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .app-title {
       font-size: 14px;
       font-weight: 600;
-      margin-right: 8px;
+      margin-right: 4px;
       color: var(--text-main);
     }
 
@@ -223,9 +227,18 @@
       position: relative;
     }
 
-    .slide-stage img {
+    .stage-inner {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       max-width: 100%;
       max-height: 100%;
+    }
+
+    .stage-inner img#slideImage {
+      max-width: 100%;
+      max-height: calc(100vh - var(--header-h) - var(--footer-h) - 24px);
       width: auto;
       height: auto;
       object-fit: contain;
@@ -233,147 +246,62 @@
       user-select: none;
     }
 
-    #drawCanvas {
-      position: absolute;
-      pointer-events: none;
-      touch-action: none;
-      z-index: 10;
+    .slide-view.has-thumbs .stage-inner img#slideImage {
+      max-height: calc(100vh - var(--header-h) - var(--footer-h) - 108px);
     }
 
-    #drawCanvas.drawing-active {
+    #drawCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      touch-action: none;
+    }
+
+    #drawCanvas.interactive {
       pointer-events: auto;
       cursor: crosshair;
     }
 
-    #drawCanvas.pointer-active {
-      pointer-events: auto;
-      cursor: none;
-    }
-
-    #drawCanvas.zoom-active {
+    #drawCanvas.loupe-cursor {
       pointer-events: auto;
       cursor: zoom-in;
     }
 
-    /* Drawing Toolbar */
-    .draw-toolbar {
-      background: var(--bg-surface);
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 6px 12px;
-      flex-shrink: 0;
+    /* Pointer Overlay */
+    #pointerOverlay {
+      position: absolute;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
       z-index: 15;
+      display: none;
     }
 
-    .draw-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .laser-dot {
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #ff2e4c 45%, rgba(255, 46, 76, 0) 72%);
+      box-shadow: 0 0 12px #ff2e4c, 0 0 24px rgba(255, 46, 76, 0.7);
     }
 
-    .color-swatch {
-      width: 22px;
-      height: 22px;
-      border-radius: 9999px;
-      border: 2px solid var(--border);
-      padding: 0;
-      cursor: pointer;
-      transition: transform 0.12s, border-color 0.12s;
-    }
-
-    .color-swatch:hover {
-      transform: scale(1.1);
-    }
-
-    .color-swatch.active {
-      border-color: #ffffff;
-      box-shadow: 0 0 0 2px var(--accent);
-      transform: scale(1.1);
-    }
-
-    .width-range {
-      width: 84px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .width-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      min-width: 28px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Custom Pointer List */
-    .pointer-list {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      max-width: 220px;
-      overflow-x: auto;
-      padding: 2px;
-    }
-
-    .ptr-item {
-      position: relative;
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      border: 2px solid var(--border);
-      background: var(--bg-elevated);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      padding: 2px;
-    }
-
-    .ptr-item.active {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-
-    .ptr-item img {
+    #pointerOverlay img {
+      display: block;
       width: 100%;
       height: 100%;
       object-fit: contain;
       pointer-events: none;
     }
 
-    .ptr-laser-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 9999px;
-      background: #ef4444;
-      box-shadow: 0 0 6px rgba(239, 68, 68, 0.9);
-    }
-
-    .ptr-del {
+    /* Loupe */
+    #loupeCanvas {
       position: absolute;
-      top: -6px;
-      right: -6px;
-      width: 14px;
-      height: 14px;
-      border-radius: 9999px;
-      background: var(--danger);
-      color: #fff;
-      font-size: 10px;
-      line-height: 1;
-      border: none;
-      padding: 0;
+      pointer-events: none;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
       display: none;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .ptr-item:hover .ptr-del {
-      display: inline-flex;
+      z-index: 18;
+      transform: translate(-50%, -50%);
     }
 
     /* Thumbnail Strip */
@@ -430,26 +358,126 @@
       border-radius: 2px;
     }
 
-    /* Bottom Control Bar (Outside Image Area) */
+    /* Bottom Control Bar */
     .bottombar {
-      height: var(--footer-h);
+      min-height: var(--footer-h);
+      height: auto;
       background: var(--bg-surface);
       border-top: 1px solid var(--border);
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      gap: 8px;
+      justify-content: center;
+      padding: 6px 10px;
+      gap: 6px 10px;
       z-index: 20;
+    }
+
+    @media (min-width: 1200px) {
+      .bottombar {
+        justify-content: space-between;
+      }
+    }
+
+    @media (max-width: 1199px) {
+      .bottombar .divider {
+        display: none;
+      }
     }
 
     .page-indicator {
       font-size: 13px;
       font-weight: 600;
-      min-width: 72px;
+      min-width: 58px;
       text-align: center;
       font-variant-numeric: tabular-nums;
       color: var(--text-main);
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .color-swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .color-swatch.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .pointer-list {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pointer-item {
+      width: 26px;
+      height: 26px;
+      padding: 2px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .pointer-item.active {
+      border-color: var(--accent);
+      background: rgba(49, 168, 255, 0.2);
+    }
+
+    .pointer-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .pointer-del {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      line-height: 14px;
+      text-align: center;
+      display: none;
+      border: none;
+      padding: 0;
+    }
+
+    .pointer-item:hover .pointer-del {
+      display: block;
+    }
+
+    input[type="range"] {
+      width: 68px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 28px;
+      text-align: center;
     }
 
     .hidden {
@@ -497,6 +525,114 @@
       z-index: 200;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
+
+    /* Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 14, 20, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 300;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 680px;
+      max-height: 85vh;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-elevated);
+    }
+
+    .modal-header h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .modal-close {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 18px;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-main);
+    }
+
+    .guide-section {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .guide-section h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .guide-section ul {
+      padding-left: 18px;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .guide-kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-main);
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      background: var(--bg-surface);
+    }
   </style>
 </head>
 <body>
@@ -518,87 +654,77 @@
     </div>
 
     <div class="topbar-group">
+      <button id="btnGuide">使い方</button>
       <button id="btnPopout">別ウィンドウで表示</button>
     </div>
   </header>
 
   <!-- Main Workspace -->
   <main id="main" class="main">
-    <!-- Empty / Dropzone -->
     <section id="dropzone" class="dropzone">
       <h2>PDF / PPTX / 画像をここにドロップ</h2>
-      <p>PDF（全ページ展開）、PowerPoint（.pptx・簡易レンダリング）、および PNG / JPG / WebP / GIF（自然順ソート）に対応しています。</p>
+      <p>PDF（全ページを展開）、PowerPoint（.pptx簡易表示）、PNG / JPG / WebP / GIF（自然順ソート）に対応しています。</p>
       <button id="btnSelectEmpty" class="primary">ファイルを選択</button>
     </section>
 
-    <!-- Scroll View -->
     <section id="scrollView" class="scroll-view hidden"></section>
 
-    <!-- Slideshow View -->
     <section id="slideView" class="slide-view hidden">
       <div id="slideStage" class="slide-stage">
-        <img id="slideImage" alt="Slide" />
-        <canvas id="drawCanvas"></canvas>
-      </div>
-      <!-- Drawing & Pointer Toolbar (strictly outside the image area) -->
-      <div id="drawToolbar" class="draw-toolbar">
-        <div class="draw-group">
-          <button id="toolOff" class="active" title="選択・描画オフ">選択(OFF)</button>
-          <button id="toolPointer" title="ポインター（別ウィンドウにも同期）">ポインター</button>
-          <button id="toolZoom" title="拡大鏡（ルーペ）表示（別ウィンドウにも同期）">拡大</button>
-          <button id="toolPen" title="通常ペン">ペン</button>
-          <button id="toolHighlighter" title="蛍光ペン（半透明）">蛍光</button>
-          <button id="toolFade" title="フェードペン（自動で消える）">フェード</button>
-        </div>
-
-        <!-- Zoom Options -->
-        <div class="draw-group hidden" id="zoomOptions">
-          <span style="font-size:12px;color:var(--text-muted);">倍率</span>
-          <input id="zoomScale" class="width-range" type="range" min="1.5" max="4" step="0.5" value="2" />
-          <span id="zoomScaleLabel" class="width-label">2.0x</span>
-        </div>
-
-        <!-- Pointer Options -->
-        <div class="draw-group" id="pointerOptions">
-          <div id="pointerList" class="pointer-list" title="ポインターの選択"></div>
-          <button id="btnAddPointerPng" type="button" title="カスタムポインター用PNG画像を追加">+PNG</button>
-          <span style="font-size:12px;color:var(--text-muted);">サイズ</span>
-          <input id="pointerSize" class="width-range" type="range" min="16" max="120" value="36" />
-          <span id="pointerSizeLabel" class="width-label">36px</span>
-        </div>
-
-        <!-- Pen Options -->
-        <div class="draw-group" id="penOptions">
-          <div class="draw-group" id="colorSwatches" title="ペンの色">
-            <button type="button" class="color-swatch active" data-color="#facc15" style="background:#facc15" aria-label="黄色"></button>
-            <button type="button" class="color-swatch" data-color="#ef4444" style="background:#ef4444" aria-label="赤色"></button>
-            <button type="button" class="color-swatch" data-color="#31a8ff" style="background:#31a8ff" aria-label="青色"></button>
-            <button type="button" class="color-swatch" data-color="#22c55e" style="background:#22c55e" aria-label="緑色"></button>
-            <button type="button" class="color-swatch" data-color="#f8fafc" style="background:#f8fafc" aria-label="白色"></button>
-          </div>
-          <div class="draw-group" title="線の太さ">
-            <span style="font-size:12px;color:var(--text-muted);">太さ</span>
-            <input id="penWidth" class="width-range" type="range" min="2" max="28" value="6" />
-            <span id="penWidthLabel" class="width-label">6px</span>
-          </div>
-        </div>
-
-        <div class="draw-group">
-          <button id="btnUndo" title="最後の描画を1つ戻す">1つ戻す</button>
-          <button id="btnClearDraw" class="danger" title="このスライドの描画をすべて消去">描画消去</button>
+        <div id="stageInner" class="stage-inner">
+          <img id="slideImage" alt="Slide" />
+          <canvas id="drawCanvas"></canvas>
+          <div id="pointerOverlay"></div>
+          <canvas id="loupeCanvas" width="180" height="180"></canvas>
         </div>
       </div>
       <div id="thumbStrip" class="thumb-strip hidden"></div>
     </section>
   </main>
 
-  <!-- Bottom Control Bar (strictly outside the image area) -->
+  <!-- Bottom Control Bar -->
   <footer id="bottombar" class="bottombar hidden">
     <div class="topbar-group">
       <button id="btnPrev">← 前へ</button>
       <span id="pageIndicator" class="page-indicator">0 / 0</span>
       <button id="btnNext">次へ →</button>
     </div>
+
+    <div class="divider"></div>
+
+    <div class="topbar-group">
+      <button id="toolOff" class="active">選択</button>
+      <button id="toolPen">ペン</button>
+      <button id="toolHighlighter">蛍光</button>
+      <button id="toolFade">フェード</button>
+      <button class="color-swatch active" data-color="#ef4444" style="background:#ef4444" title="赤"></button>
+      <button class="color-swatch" data-color="#facc15" style="background:#facc15" title="黄"></button>
+      <button class="color-swatch" data-color="#31a8ff" style="background:#31a8ff" title="青"></button>
+      <button class="color-swatch" data-color="#22c55e" style="background:#22c55e" title="緑"></button>
+      <button class="color-swatch" data-color="#ffffff" style="background:#ffffff" title="白"></button>
+      <input id="lineWidth" type="range" min="2" max="24" value="6" title="太さ" />
+      <button id="btnUndo" title="1つ戻す">戻す</button>
+      <button id="btnClearDraw" class="danger" title="このページの描画を消去">消去</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="topbar-group">
+      <button id="btnPointer">ポインター</button>
+      <div id="pointerList" class="pointer-list"></div>
+      <button id="btnAddPointerPng" title="PNG画像を追加">+PNG</button>
+      <input id="pointerSize" type="range" min="16" max="96" value="32" title="ポインターサイズ" />
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="topbar-group">
+      <button id="btnLoupe">拡大</button>
+      <input id="loupeZoom" type="range" min="1.5" max="4" step="0.1" value="2.2" title="拡大倍率" />
+      <span id="loupeZoomLabel" class="range-label">2.2x</span>
+    </div>
+
+    <div class="divider"></div>
 
     <div class="topbar-group">
       <button id="btnAutoPlay">自動再生</button>
@@ -608,9 +734,6 @@
         <option value="10000">10秒</option>
       </select>
       <button id="btnLoop" class="active">ループ</button>
-    </div>
-
-    <div class="topbar-group">
       <button id="btnThumbs">サムネイル</button>
       <button id="btnFullscreen">全画面</button>
     </div>
@@ -625,44 +748,92 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
 
+  <!-- Guide Modal -->
+  <div id="guideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="guideTitle">使い方ガイド</h2>
+        <button id="btnGuideCloseX" class="modal-close" type="button" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-section">
+          <h3>1. ファイルの読み込み</h3>
+          <ul>
+            <li>画面へドラッグ＆ドロップするか、上部の「ファイルを追加」から読み込みます。</li>
+            <li>対応形式：<strong>PDF</strong>（全ページを展開）、<strong>PowerPoint (.pptx)</strong>（簡易表示）、<strong>画像</strong>（PNG / JPG / WebP / GIF・ファイル名の自然順ソート）。</li>
+          </ul>
+        </div>
+        <div class="guide-section">
+          <h3>2. 表示モードとページ操作</h3>
+          <ul>
+            <li>「スライドショー」と「縦並び」を上部ツールバーで切り替えできます。</li>
+            <li>スライドショー時は画像の外にある下部バー、またはキーボードの <span class="guide-kbd">←</span> <span class="guide-kbd">→</span> <span class="guide-kbd">Space</span> で移動できます。</li>
+            <li>自動再生（3秒 / 5秒 / 10秒）、ループ、サムネイル一覧、全画面表示に対応しています。</li>
+          </ul>
+        </div>
+        <div class="guide-section">
+          <h3>3. 別ウィンドウ表示（双方向同期）</h3>
+          <ul>
+            <li>「別ウィンドウで表示」を押すと、画像のみの専用ウィンドウが開きます（表示エリアいっぱいに自動拡大・縮小されます）。</li>
+            <li>メイン画面でのページ送り・マーカー描画・ポインター・拡大鏡はすべて別ウィンドウへリアルタイム連動します。</li>
+          </ul>
+        </div>
+        <div class="guide-section">
+          <h3>4. マーカーペン・ポインター・拡大鏡</h3>
+          <ul>
+            <li><strong>ペン</strong>：不透明な実線 / <strong>蛍光</strong>：半透明の太線 / <strong>フェード</strong>：約2秒後に自動で消えるレーザー風の線。</li>
+            <li><strong>ポインター</strong>：赤いレーザー光点、または「+PNG」から追加した複数のPNG画像を切り替えて表示でき、ペンと併用可能です。</li>
+            <li><strong>拡大</strong>：マウス位置の周辺を円形ルーペで拡大表示（1.5x〜4.0x）し、書き込んだ線も一緒に拡大されます。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnGuideClose" class="primary" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
+    const FADE_HOLD_MS = 2000;
+    const FADE_DURATION_MS = 800;
+
     const state = {
-      slides: [], // { url, name }
+      slides: [],
       currentIndex: 0,
-      mode: "slide", // "slide" | "scroll"
+      mode: "slide",
       fitWidth: false,
       showThumbs: false,
       autoPlay: false,
       autoTimer: null,
       loop: true,
       popoutWindow: null,
-      // Drawing state
-      tool: "off", // "off" | "pen" | "highlighter" | "fade"
-      color: "#facc15",
-      widthPx: 6,
-      drawings: {}, // { [slideIndex]: Stroke[] }
-      fadingStrokes: [], // Stroke[] with completedAt timestamp
-      activeStroke: null,
-      fadeRafId: null,
-      // Pointer state (independent toggle so it works together with pens)
-      pointerEnabled: false,
-      pointerPos: null, // { x, y } normalized 0..1
-      pointerSizePx: 36,
-      customPointers: [], // { id, name, url, img }
-      selectedPointerId: "laser", // "laser" | custom id
-      // Zoom (loupe) state
-      zoomEnabled: false,
-      zoomPos: null, // { x, y } normalized 0..1
-      zoomScale: 2.0,
-    };
 
-    const FADE_HOLD_MS = 2000;
-    const FADE_OUT_MS = 800;
+      // Drawing
+      tool: "off", // off | pen | highlighter | fade
+      color: "#ef4444",
+      lineWidth: 6,
+      drawings: {}, // { [slideIndex]: Stroke[] }
+      fadingStrokes: [], // active fading strokes
+      activeStroke: null,
+      isDrawing: false,
+      fadeRafId: null,
+
+      // Pointer (can be combined with pen)
+      pointerEnabled: false,
+      pointerList: [], // { id, name, url }
+      activePointerId: "laser", // "laser" or custom id
+      pointerSize: 32,
+      pointerPos: null, // { x, y } normalized 0..1
+
+      // Loupe
+      loupeEnabled: false,
+      loupeZoom: 2.2
+    };
 
     const els = {
       fileInput: document.getElementById("fileInput"),
@@ -673,37 +844,39 @@
       btnModeSlide: document.getElementById("btnModeSlide"),
       btnModeScroll: document.getElementById("btnModeScroll"),
       btnFitWidth: document.getElementById("btnFitWidth"),
+      btnGuide: document.getElementById("btnGuide"),
+      guideModal: document.getElementById("guideModal"),
+      btnGuideClose: document.getElementById("btnGuideClose"),
+      btnGuideCloseX: document.getElementById("btnGuideCloseX"),
       btnPopout: document.getElementById("btnPopout"),
       main: document.getElementById("main"),
       dropzone: document.getElementById("dropzone"),
       scrollView: document.getElementById("scrollView"),
       slideView: document.getElementById("slideView"),
-      slideStage: document.getElementById("slideStage"),
+      stageInner: document.getElementById("stageInner"),
       slideImage: document.getElementById("slideImage"),
       drawCanvas: document.getElementById("drawCanvas"),
-      toolOff: document.getElementById("toolOff"),
-      toolPointer: document.getElementById("toolPointer"),
-      toolZoom: document.getElementById("toolZoom"),
-      zoomOptions: document.getElementById("zoomOptions"),
-      zoomScale: document.getElementById("zoomScale"),
-      zoomScaleLabel: document.getElementById("zoomScaleLabel"),
-      toolPen: document.getElementById("toolPen"),
-      toolHighlighter: document.getElementById("toolHighlighter"),
-      toolFade: document.getElementById("toolFade"),
-      pointerList: document.getElementById("pointerList"),
-      btnAddPointerPng: document.getElementById("btnAddPointerPng"),
-      pointerSize: document.getElementById("pointerSize"),
-      pointerSizeLabel: document.getElementById("pointerSizeLabel"),
-      colorSwatches: document.getElementById("colorSwatches"),
-      penWidth: document.getElementById("penWidth"),
-      penWidthLabel: document.getElementById("penWidthLabel"),
-      btnUndo: document.getElementById("btnUndo"),
-      btnClearDraw: document.getElementById("btnClearDraw"),
+      pointerOverlay: document.getElementById("pointerOverlay"),
+      loupeCanvas: document.getElementById("loupeCanvas"),
       thumbStrip: document.getElementById("thumbStrip"),
       bottombar: document.getElementById("bottombar"),
       btnPrev: document.getElementById("btnPrev"),
       btnNext: document.getElementById("btnNext"),
       pageIndicator: document.getElementById("pageIndicator"),
+      toolOff: document.getElementById("toolOff"),
+      toolPen: document.getElementById("toolPen"),
+      toolHighlighter: document.getElementById("toolHighlighter"),
+      toolFade: document.getElementById("toolFade"),
+      lineWidth: document.getElementById("lineWidth"),
+      btnUndo: document.getElementById("btnUndo"),
+      btnClearDraw: document.getElementById("btnClearDraw"),
+      btnPointer: document.getElementById("btnPointer"),
+      pointerList: document.getElementById("pointerList"),
+      btnAddPointerPng: document.getElementById("btnAddPointerPng"),
+      pointerSize: document.getElementById("pointerSize"),
+      btnLoupe: document.getElementById("btnLoupe"),
+      loupeZoom: document.getElementById("loupeZoom"),
+      loupeZoomLabel: document.getElementById("loupeZoomLabel"),
       btnAutoPlay: document.getElementById("btnAutoPlay"),
       autoInterval: document.getElementById("autoInterval"),
       btnLoop: document.getElementById("btnLoop"),
@@ -711,7 +884,7 @@
       btnFullscreen: document.getElementById("btnFullscreen"),
       loading: document.getElementById("loading"),
       loadingText: document.getElementById("loadingText"),
-      toast: document.getElementById("toast"),
+      toast: document.getElementById("toast")
     };
 
     let toastTimer = null;
@@ -722,12 +895,11 @@
       toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 3000);
     }
 
-    function setLoading(active, text = "読み込み中...") {
-      els.loadingText.textContent = text;
+    function setLoading(active, text) {
+      els.loadingText.textContent = text || "読み込み中...";
       els.loading.classList.toggle("hidden", !active);
     }
 
-    // Natural sort for filenames
     const collator = new Intl.Collator("ja", { numeric: true, sensitivity: "base" });
 
     async function handleFiles(fileList) {
@@ -738,18 +910,16 @@
       try {
         const added = [];
         for (const file of files) {
-          if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+          const lower = file.name.toLowerCase();
+          if (file.type === "application/pdf" || lower.endsWith(".pdf")) {
             const pdfSlides = await renderPdfToSlides(file);
             added.push(...pdfSlides);
-          } else if (
-            file.name.toLowerCase().endsWith(".pptx") ||
-            file.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-          ) {
+          } else if (lower.endsWith(".pptx")) {
             const pptxSlides = await renderPptxToSlides(file);
             added.push(...pptxSlides);
           } else if (file.type.startsWith("image/")) {
             const url = URL.createObjectURL(file);
-            added.push({ url, name: file.name });
+            added.push({ url: url, name: file.name });
           }
         }
         if (added.length) {
@@ -759,7 +929,7 @@
           }
           renderAll();
           syncPopout();
-          showToast(`${added.length} 枚を読み込みました`);
+          showToast(added.length + " 枚を読み込みました");
         }
       } catch (err) {
         console.error(err);
@@ -775,111 +945,69 @@
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       const results = [];
       for (let i = 1; i <= pdf.numPages; i++) {
-        setLoading(true, `PDF展開中: ${i} / ${pdf.numPages} ページ`);
+        setLoading(true, "PDF展開中: " + i + " / " + pdf.numPages + " ページ");
         const page = await pdf.getPage(i);
         const viewport = page.getViewport({ scale: 2.0 });
         const canvas = document.createElement("canvas");
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         const ctx = canvas.getContext("2d");
-        await page.render({ canvasContext: ctx, viewport }).promise;
-        const dataUrl = canvas.toDataURL("image/png");
-        results.push({ url: dataUrl, name: `${file.name} - p.${i}` });
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+        results.push({ url: canvas.toDataURL("image/png"), name: file.name + " - p." + i });
       }
       return results;
     }
 
-    // Simplified PPTX renderer using JSZip + XML parsing -> Canvas PNG
     async function renderPptxToSlides(file) {
       if (!window.JSZip) {
-        throw new Error("JSZip library is not loaded.");
+        throw new Error("JSZip not loaded");
       }
-      const arrayBuffer = await file.arrayBuffer();
-      const zip = await JSZip.loadAsync(arrayBuffer);
-
-      let slideW_EMU = 12192000;
-      let slideH_EMU = 6858000;
-      const presFile = zip.file("ppt/presentation.xml");
-      if (presFile) {
-        const presXmlText = await presFile.async("text");
-        const presDoc = new DOMParser().parseFromString(presXmlText, "application/xml");
-        const sldSz = presDoc.getElementsByTagName("p:sldSz")[0];
-        if (sldSz) {
-          const cx = Number(sldSz.getAttribute("cx"));
-          const cy = Number(sldSz.getAttribute("cy"));
-          if (cx > 0 && cy > 0) {
-            slideW_EMU = cx;
-            slideH_EMU = cy;
-          }
-        }
-      }
-
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
       const slidePaths = Object.keys(zip.files)
         .filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p))
         .sort((a, b) => collator.compare(a, b));
 
-      if (!slidePaths.length) {
-        throw new Error("スライドが見つかりませんでした。");
+      if (!slidePaths.length) return [];
+
+      let slideW = 12192000;
+      let slideH = 6858000;
+      const presFile = zip.file("ppt/presentation.xml");
+      if (presFile) {
+        const presXml = await presFile.async("string");
+        const presDoc = new DOMParser().parseFromString(presXml, "application/xml");
+        const sldSz = presDoc.getElementsByTagName("p:sldSz")[0];
+        if (sldSz) {
+          slideW = parseInt(sldSz.getAttribute("cx") || slideW, 10);
+          slideH = parseInt(sldSz.getAttribute("cy") || slideH, 10);
+        }
       }
 
       const canvasW = 1280;
-      const canvasH = Math.max(360, Math.round(canvasW * (slideH_EMU / slideW_EMU)));
-      const scaleX = canvasW / slideW_EMU;
-      const scaleY = canvasH / slideH_EMU;
-
+      const canvasH = Math.max(400, Math.round((canvasW * slideH) / slideW));
+      const scaleX = canvasW / slideW;
+      const scaleY = canvasH / slideH;
       const results = [];
 
-      const loadImageFromZip = async (zipPath) => {
-        const entry = zip.file(zipPath);
-        if (!entry) return null;
-        const blob = await entry.async("blob");
-        const url = URL.createObjectURL(blob);
-        try {
-          const img = new Image();
-          await new Promise((resolve, reject) => {
-            img.onload = resolve;
-            img.onerror = reject;
-            img.src = url;
-          });
-          return { img, url };
-        } catch {
-          URL.revokeObjectURL(url);
-          return null;
-        }
-      };
-
-      const resolveRelPath = (baseDir, target) => {
-        if (!target) return "";
-        if (target.startsWith("/")) return target.slice(1);
-        const parts = (baseDir + "/" + target).split("/");
-        const out = [];
-        for (const part of parts) {
-          if (part === "..") out.pop();
-          else if (part && part !== ".") out.push(part);
-        }
-        return out.join("/");
-      };
-
       for (let i = 0; i < slidePaths.length; i++) {
-        setLoading(true, `PPTX展開中: ${i + 1} / ${slidePaths.length} ページ`);
-        const slidePath = slidePaths[i];
-        const slideXmlText = await zip.file(slidePath).async("text");
-        const slideDoc = new DOMParser().parseFromString(slideXmlText, "application/xml");
+        setLoading(true, "PPTX展開中: " + (i + 1) + " / " + slidePaths.length + " スライド");
+        const path = slidePaths[i];
+        const xmlText = await zip.file(path).async("string");
+        const doc = new DOMParser().parseFromString(xmlText, "application/xml");
 
-        const fileName = slidePath.split("/").pop();
-        const relsPath = `ppt/slides/_rels/${fileName}.rels`;
-        const relMap = {};
-        const relsFile = zip.file(relsPath);
-        if (relsFile) {
-          const relsText = await relsFile.async("text");
+        const relsMap = {};
+        const relsPath = path.replace("ppt/slides/", "ppt/slides/_rels/") + ".rels";
+        if (zip.file(relsPath)) {
+          const relsText = await zip.file(relsPath).async("string");
           const relsDoc = new DOMParser().parseFromString(relsText, "application/xml");
           const rels = relsDoc.getElementsByTagName("Relationship");
-          for (const rel of rels) {
-            const id = rel.getAttribute("Id");
-            const target = rel.getAttribute("Target");
-            if (id && target) {
-              relMap[id] = resolveRelPath("ppt/slides", target);
-            }
+          for (let r = 0; r < rels.length; r++) {
+            const id = rels[r].getAttribute("Id");
+            const target = rels[r].getAttribute("Target") || "";
+            relsMap[id] = target.startsWith("../")
+              ? "ppt/" + target.slice(3)
+              : target.startsWith("/")
+              ? target.slice(1)
+              : "ppt/slides/" + target;
           }
         }
 
@@ -887,144 +1015,115 @@
         canvas.width = canvasW;
         canvas.height = canvasH;
         const ctx = canvas.getContext("2d");
-
-        let bgColor = "#ffffff";
-        const bgNode = slideDoc.getElementsByTagName("p:bg")[0];
-        if (bgNode) {
-          const srgb = bgNode.getElementsByTagName("a:srgbClr")[0];
-          if (srgb && srgb.getAttribute("val")) {
-            bgColor = "#" + srgb.getAttribute("val");
-          }
-        }
-        ctx.fillStyle = bgColor;
+        ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvasW, canvasH);
 
-        const spTree = slideDoc.getElementsByTagName("p:spTree")[0];
-        if (spTree) {
-          for (const child of Array.from(spTree.children)) {
-            const tag = child.tagName;
+        const bgSrgb = doc.querySelector("bg srgbClr");
+        if (bgSrgb && bgSrgb.getAttribute("val")) {
+          ctx.fillStyle = "#" + bgSrgb.getAttribute("val");
+          ctx.fillRect(0, 0, canvasW, canvasH);
+        }
 
-            if (tag === "p:pic") {
-              const blip = child.getElementsByTagName("a:blip")[0];
-              const rEmbed = blip ? blip.getAttribute("r:embed") : null;
-              const imgPath = rEmbed ? relMap[rEmbed] : null;
-              const xfrm = child.getElementsByTagName("a:xfrm")[0];
-              const off = xfrm ? xfrm.getElementsByTagName("a:off")[0] : null;
-              const ext = xfrm ? xfrm.getElementsByTagName("a:ext")[0] : null;
-              if (imgPath && off && ext) {
-                const x = Number(off.getAttribute("x")) * scaleX;
-                const y = Number(off.getAttribute("y")) * scaleY;
-                const w = Number(ext.getAttribute("cx")) * scaleX;
-                const h = Number(ext.getAttribute("cy")) * scaleY;
-                const loaded = await loadImageFromZip(imgPath);
-                if (loaded) {
-                  ctx.drawImage(loaded.img, x, y, w, h);
-                  URL.revokeObjectURL(loaded.url);
-                }
-              }
-            }
-
-            if (tag === "p:sp") {
-              const xfrm = child.getElementsByTagName("a:xfrm")[0];
-              const off = xfrm ? xfrm.getElementsByTagName("a:off")[0] : null;
-              const ext = xfrm ? xfrm.getElementsByTagName("a:ext")[0] : null;
-              const x = off ? Number(off.getAttribute("x")) * scaleX : 40;
-              const y = off ? Number(off.getAttribute("y")) * scaleY : 40;
-              const w = ext ? Number(ext.getAttribute("cx")) * scaleX : canvasW - 80;
-              const h = ext ? Number(ext.getAttribute("cy")) * scaleY : 100;
-
-              const spPr = child.getElementsByTagName("p:spPr")[0];
-              if (spPr) {
-                const solidFill = Array.from(spPr.children).find((el) => el.tagName === "a:solidFill");
-                if (solidFill) {
-                  const srgb = solidFill.getElementsByTagName("a:srgbClr")[0];
-                  if (srgb && srgb.getAttribute("val")) {
-                    ctx.fillStyle = "#" + srgb.getAttribute("val");
-                    ctx.fillRect(x, y, w, h);
-                  }
-                }
-              }
-
-              const txBody = child.getElementsByTagName("p:txBody")[0];
-              if (txBody) {
-                const paragraphs = txBody.getElementsByTagName("a:p");
-                let curY = y + 8;
-                ctx.textBaseline = "top";
-
-                for (const p of paragraphs) {
-                  const runs = p.getElementsByTagName("a:r");
-                  if (!runs.length) {
-                    curY += 16;
-                    continue;
-                  }
-
-                  const pPr = p.getElementsByTagName("a:pPr")[0];
-                  const algn = pPr ? pPr.getAttribute("algn") : "l";
-
-                  let lineText = "";
-                  let fontSize = 20;
-                  let isBold = false;
-                  let textColor = "#111827";
-
-                  for (let rIdx = 0; rIdx < runs.length; rIdx++) {
-                    const r = runs[rIdx];
-                    const tNode = r.getElementsByTagName("a:t")[0];
-                    if (tNode && tNode.textContent) lineText += tNode.textContent;
-                    if (rIdx === 0) {
-                      const rPr = r.getElementsByTagName("a:rPr")[0];
-                      if (rPr) {
-                        const sz = Number(rPr.getAttribute("sz"));
-                        if (sz > 0) fontSize = Math.max(10, Math.round((sz / 100) * 1.33));
-                        if (rPr.getAttribute("b") === "1") isBold = true;
-                        const srgb = rPr.getElementsByTagName("a:srgbClr")[0];
-                        if (srgb && srgb.getAttribute("val")) {
-                          textColor = "#" + srgb.getAttribute("val");
-                        }
-                      }
-                    }
-                  }
-
-                  if (!lineText.trim()) {
-                    curY += fontSize * 0.8;
-                    continue;
-                  }
-
-                  ctx.font = `${isBold ? "bold " : ""}${fontSize}px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Segoe UI", sans-serif`;
-                  ctx.fillStyle = textColor;
-
-                  const maxW = Math.max(40, w - 12);
-                  const wrappedLines = [];
-                  let buffer = "";
-                  for (const ch of lineText) {
-                    const test = buffer + ch;
-                    if (ctx.measureText(test).width > maxW && buffer.length > 0) {
-                      wrappedLines.push(buffer);
-                      buffer = ch;
-                    } else {
-                      buffer = test;
-                    }
-                  }
-                  if (buffer) wrappedLines.push(buffer);
-
-                  const lineHeight = fontSize * 1.35;
-                  for (const wLine of wrappedLines) {
-                    let drawX = x + 6;
-                    if (algn === "ctr") {
-                      drawX = x + (w - ctx.measureText(wLine).width) / 2;
-                    } else if (algn === "r") {
-                      drawX = x + w - ctx.measureText(wLine).width - 6;
-                    }
-                    ctx.fillText(wLine, drawX, curY);
-                    curY += lineHeight;
-                  }
-                }
+        // Draw images
+        const pics = doc.getElementsByTagName("p:pic");
+        for (let p = 0; p < pics.length; p++) {
+          const pic = pics[p];
+          const blip = pic.getElementsByTagName("a:blip")[0];
+          const embedId = blip ? blip.getAttribute("r:embed") : null;
+          const imgPath = embedId ? relsMap[embedId] : null;
+          const xfrm = pic.getElementsByTagName("a:xfrm")[0];
+          if (imgPath && zip.file(imgPath) && xfrm) {
+            const off = xfrm.getElementsByTagName("a:off")[0];
+            const ext = xfrm.getElementsByTagName("a:ext")[0];
+            if (off && ext) {
+              const x = parseInt(off.getAttribute("x") || "0", 10) * scaleX;
+              const y = parseInt(off.getAttribute("y") || "0", 10) * scaleY;
+              const w = parseInt(ext.getAttribute("cx") || "0", 10) * scaleX;
+              const h = parseInt(ext.getAttribute("cy") || "0", 10) * scaleY;
+              try {
+                const blob = await zip.file(imgPath).async("blob");
+                const imgUrl = URL.createObjectURL(blob);
+                await new Promise((resolve) => {
+                  const im = new Image();
+                  im.onload = () => {
+                    ctx.drawImage(im, x, y, w, h);
+                    URL.revokeObjectURL(imgUrl);
+                    resolve();
+                  };
+                  im.onerror = () => {
+                    URL.revokeObjectURL(imgUrl);
+                    resolve();
+                  };
+                  im.src = imgUrl;
+                });
+              } catch (e) {
+                console.warn(e);
               }
             }
           }
         }
 
-        const dataUrl = canvas.toDataURL("image/png");
-        results.push({ url: dataUrl, name: `${file.name} - p.${i + 1}` });
+        // Draw text shapes
+        const shapes = doc.getElementsByTagName("p:sp");
+        for (let s = 0; s < shapes.length; s++) {
+          const sp = shapes[s];
+          const xfrm = sp.getElementsByTagName("a:xfrm")[0];
+          if (!xfrm) continue;
+          const off = xfrm.getElementsByTagName("a:off")[0];
+          const ext = xfrm.getElementsByTagName("a:ext")[0];
+          if (!off || !ext) continue;
+          const x = parseInt(off.getAttribute("x") || "0", 10) * scaleX;
+          const y = parseInt(off.getAttribute("y") || "0", 10) * scaleY;
+          const w = parseInt(ext.getAttribute("cx") || "0", 10) * scaleX;
+
+          const paras = sp.getElementsByTagName("a:p");
+          let curY = y + 24;
+          for (let k = 0; k < paras.length; k++) {
+            const pNode = paras[k];
+            const runs = pNode.getElementsByTagName("a:r");
+            let lineText = "";
+            let fontSize = 22;
+            let fontColor = "#111827";
+            let isBold = false;
+            for (let rn = 0; rn < runs.length; rn++) {
+              const rPr = runs[rn].getElementsByTagName("a:rPr")[0];
+              if (rPr) {
+                if (rPr.getAttribute("sz")) {
+                  fontSize = Math.max(12, Math.round((parseInt(rPr.getAttribute("sz"), 10) / 100) * 1.1));
+                }
+                if (rPr.getAttribute("b") === "1") isBold = true;
+                const clr = rPr.getElementsByTagName("a:srgbClr")[0];
+                if (clr && clr.getAttribute("val")) fontColor = "#" + clr.getAttribute("val");
+              }
+              const t = runs[rn].getElementsByTagName("a:t")[0];
+              if (t && t.textContent) lineText += t.textContent;
+            }
+            if (!lineText.trim()) {
+              curY += fontSize * 0.8;
+              continue;
+            }
+            ctx.font = (isBold ? "bold " : "") + fontSize + "px 'Hiragino Kaku Gothic ProN', 'Segoe UI', sans-serif";
+            ctx.fillStyle = fontColor;
+            ctx.textBaseline = "top";
+            const maxW = Math.max(40, w - 8);
+            let buf = "";
+            for (let ch of lineText) {
+              if (ctx.measureText(buf + ch).width > maxW && buf.length > 0) {
+                ctx.fillText(buf, x + 4, curY);
+                curY += fontSize * 1.35;
+                buf = ch;
+              } else {
+                buf += ch;
+              }
+            }
+            if (buf) {
+              ctx.fillText(buf, x + 4, curY);
+              curY += fontSize * 1.35;
+            }
+          }
+        }
+
+        results.push({ url: canvas.toDataURL("image/png"), name: file.name + " - slide " + (i + 1) });
       }
       return results;
     }
@@ -1035,12 +1134,10 @@
         if (s.url.startsWith("blob:")) URL.revokeObjectURL(s.url);
       });
       state.slides = [];
-      state.currentIndex = 0;
       state.drawings = {};
       state.fadingStrokes = [];
-      state.activeStroke = null;
+      state.currentIndex = 0;
       state.pointerPos = null;
-      state.zoomPos = null;
       renderAll();
       syncPopout();
     }
@@ -1058,7 +1155,6 @@
       }
 
       state.fadingStrokes = [];
-      state.activeStroke = null;
       renderSlideOnly();
       syncPopout();
     }
@@ -1095,83 +1191,6 @@
       els.btnAutoPlay.textContent = "自動再生";
     }
 
-    function renderPointerList() {
-      els.pointerList.innerHTML = "";
-
-      // Default red laser pointer
-      const laserBtn = document.createElement("div");
-      laserBtn.className = "ptr-item" + (state.selectedPointerId === "laser" ? " active" : "");
-      laserBtn.title = "赤いレーザーポインター";
-      const dot = document.createElement("div");
-      dot.className = "ptr-laser-dot";
-      laserBtn.appendChild(dot);
-      laserBtn.onclick = () => {
-        state.selectedPointerId = "laser";
-        if (!state.pointerEnabled) togglePointer(true);
-        renderPointerList();
-        redrawAllCanvases();
-      };
-      els.pointerList.appendChild(laserBtn);
-
-      // Custom uploaded PNG pointers
-      state.customPointers.forEach((ptr) => {
-        const item = document.createElement("div");
-        item.className = "ptr-item" + (state.selectedPointerId === ptr.id ? " active" : "");
-        item.title = ptr.name;
-        const img = document.createElement("img");
-        img.src = ptr.url;
-        img.alt = ptr.name;
-        item.appendChild(img);
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "ptr-del";
-        delBtn.textContent = "×";
-        delBtn.title = "削除";
-        delBtn.onclick = (e) => {
-          e.stopPropagation();
-          if (ptr.url.startsWith("blob:")) URL.revokeObjectURL(ptr.url);
-          state.customPointers = state.customPointers.filter((p) => p.id !== ptr.id);
-          if (state.selectedPointerId === ptr.id) {
-            state.selectedPointerId = "laser";
-          }
-          renderPointerList();
-          redrawAllCanvases();
-        };
-        item.appendChild(delBtn);
-
-        item.onclick = () => {
-          state.selectedPointerId = ptr.id;
-          if (!state.pointerEnabled) togglePointer(true);
-          renderPointerList();
-          redrawAllCanvases();
-        };
-        els.pointerList.appendChild(item);
-      });
-    }
-
-    async function handlePointerPngFiles(fileList) {
-      const files = Array.from(fileList).filter((f) => f.type === "image/png" || f.name.toLowerCase().endsWith(".png"));
-      if (!files.length) return;
-      for (const file of files) {
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = reject;
-          img.src = url;
-        });
-        const id = "ptr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-        state.customPointers.push({ id, name: file.name, url, img });
-        state.selectedPointerId = id;
-      }
-      els.pointerPngInput.value = "";
-      if (!state.pointerEnabled) togglePointer(true);
-      renderPointerList();
-      redrawAllCanvases();
-      showToast(`${files.length} 件のポインターPNGを追加しました`);
-    }
-
     function renderAll() {
       const hasSlides = state.slides.length > 0;
       els.btnClear.disabled = !hasSlides;
@@ -1200,7 +1219,7 @@
           item.className = "scroll-item" + (state.fitWidth ? " fit-width" : "");
           const badge = document.createElement("span");
           badge.className = "scroll-badge";
-          badge.textContent = `${idx + 1} / ${state.slides.length}`;
+          badge.textContent = (idx + 1) + " / " + state.slides.length;
           const img = document.createElement("img");
           img.src = slide.url;
           img.alt = slide.name;
@@ -1218,6 +1237,7 @@
 
     function renderThumbnails() {
       els.thumbStrip.classList.toggle("hidden", !state.showThumbs);
+      els.slideView.classList.toggle("has-thumbs", state.showThumbs);
       els.btnThumbs.classList.toggle("active", state.showThumbs);
       if (!state.showThumbs) return;
 
@@ -1231,7 +1251,7 @@
         img.alt = slide.name;
         const num = document.createElement("span");
         num.className = "thumb-num";
-        num.textContent = idx + 1;
+        num.textContent = String(idx + 1);
         div.appendChild(img);
         div.appendChild(num);
         els.thumbStrip.appendChild(div);
@@ -1244,7 +1264,7 @@
       const current = state.slides[state.currentIndex];
       els.slideImage.src = current.url;
       els.slideImage.alt = current.name;
-      els.pageIndicator.textContent = `${state.currentIndex + 1} / ${total}`;
+      els.pageIndicator.textContent = (state.currentIndex + 1) + " / " + total;
       els.btnPrev.disabled = !state.loop && state.currentIndex <= 0;
       els.btnNext.disabled = !state.loop && state.currentIndex >= total - 1;
 
@@ -1256,272 +1276,108 @@
           }
         });
       }
-
-      requestAnimationFrame(positionMainCanvas);
+      requestAnimationFrame(() => {
+        resizeDrawCanvas();
+        redrawMainCanvas();
+      });
     }
 
-    // --- Drawing & Normalized Canvas Logic ---
-    function getRenderedImageRect(img, containerRect) {
-      const natW = img.naturalWidth;
-      const natH = img.naturalHeight;
-      if (!natW || !natH) return null;
-
-      const boxRect = img.getBoundingClientRect();
-      const boxW = boxRect.width;
-      const boxH = boxRect.height;
-      if (!boxW || !boxH) return null;
-
-      const natRatio = natW / natH;
-      const boxRatio = boxW / boxH;
-
-      let width, height;
-      if (boxRatio > natRatio) {
-        height = boxH;
-        width = height * natRatio;
-      } else {
-        width = boxW;
-        height = width / natRatio;
-      }
-
-      const left = boxRect.left - containerRect.left + (boxW - width) / 2;
-      const top = boxRect.top - containerRect.top + (boxH - height) / 2;
-      return { left, top, width, height };
-    }
-
-    function positionMainCanvas() {
-      const stageRect = els.slideStage.getBoundingClientRect();
-      const rect = getRenderedImageRect(els.slideImage, stageRect);
-      const canvas = els.drawCanvas;
-      if (!rect) {
-        canvas.width = 0;
-        canvas.height = 0;
-        return;
-      }
-      canvas.style.left = `${rect.left}px`;
-      canvas.style.top = `${rect.top}px`;
-      canvas.style.width = `${rect.width}px`;
-      canvas.style.height = `${rect.height}px`;
+    // Drawing Canvas
+    function resizeDrawCanvas() {
+      const rect = els.slideImage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       const dpr = window.devicePixelRatio || 1;
-      const targetW = Math.round(rect.width * dpr);
-      const targetH = Math.round(rect.height * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-      redrawCanvas(canvas, rect.width, rect.height, dpr);
+      els.drawCanvas.width = Math.round(rect.width * dpr);
+      els.drawCanvas.height = Math.round(rect.height * dpr);
+      els.drawCanvas.style.width = rect.width + "px";
+      els.drawCanvas.style.height = rect.height + "px";
     }
 
-    function computeStrokeAlpha(stroke, now) {
-      if (stroke.type === "highlighter") return 0.35;
-      if (stroke.type === "fade") {
-        if (!stroke.completedAt) return 1.0;
-        const elapsed = now - stroke.completedAt;
-        if (elapsed <= FADE_HOLD_MS) return 1.0;
-        if (elapsed >= FADE_HOLD_MS + FADE_OUT_MS) return 0;
-        return 1.0 - (elapsed - FADE_HOLD_MS) / FADE_OUT_MS;
-      }
-      return 1.0;
-    }
-
-    function drawSingleStroke(ctx, stroke, cssW, cssH, alpha) {
-      if (!stroke || !stroke.points.length || alpha <= 0) return;
+    function drawStrokeOnCtx(ctx, w, h, stroke, alpha) {
+      if (!stroke.points.length) return;
       ctx.save();
-      ctx.globalAlpha = alpha;
+      const baseAlpha = stroke.tool === "highlighter" ? 0.35 : 1;
+      ctx.globalAlpha = baseAlpha * (alpha !== undefined ? alpha : 1);
       ctx.strokeStyle = stroke.color;
-      ctx.fillStyle = stroke.color;
+      const scale = w / 1000;
+      ctx.lineWidth = Math.max(1.5, stroke.width * scale * (stroke.tool === "highlighter" ? 2.4 : 1));
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      const lineW = Math.max(1, stroke.normWidth * cssW);
-      ctx.lineWidth = lineW;
-
+      ctx.beginPath();
+      const p0 = stroke.points[0];
+      ctx.moveTo(p0.x * w, p0.y * h);
+      for (let i = 1; i < stroke.points.length; i++) {
+        ctx.lineTo(stroke.points[i].x * w, stroke.points[i].y * h);
+      }
       if (stroke.points.length === 1) {
-        const pt = stroke.points[0];
-        ctx.beginPath();
-        ctx.arc(pt.x * cssW, pt.y * cssH, lineW / 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(stroke.points[0].x * cssW, stroke.points[0].y * cssH);
-        for (let i = 1; i < stroke.points.length; i++) {
-          ctx.lineTo(stroke.points[i].x * cssW, stroke.points[i].y * cssH);
-        }
-        ctx.stroke();
+        ctx.lineTo(p0.x * w + 0.01, p0.y * h + 0.01);
       }
-      ctx.restore();
-    }
-
-    function drawPointer(ctx, cssW, cssH) {
-      if (!state.pointerEnabled || !state.pointerPos) return;
-      const px = state.pointerPos.x * cssW;
-      const py = state.pointerPos.y * cssH;
-
-      // Scale pointer relative to canvas width so main & pop-out match proportionally
-      const mainRect = els.drawCanvas.getBoundingClientRect();
-      const baseW = mainRect.width || cssW || 1;
-      const size = (state.pointerSizePx / baseW) * cssW;
-
-      if (state.selectedPointerId === "laser") {
-        const radius = Math.max(4, size * 0.25);
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(px, py, radius * 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(239, 68, 68, 0.95)";
-        ctx.shadowColor = "#ef4444";
-        ctx.shadowBlur = radius * 1.5;
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(px, py, radius * 0.4, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-        ctx.restore();
-      } else {
-        const ptr = state.customPointers.find((p) => p.id === state.selectedPointerId);
-        if (ptr && ptr.img && ptr.img.complete) {
-          const aspect = (ptr.img.naturalHeight || 1) / (ptr.img.naturalWidth || 1);
-          const drawW = size;
-          const drawH = size * aspect;
-          ctx.save();
-          ctx.drawImage(ptr.img, px - drawW / 2, py - drawH / 2, drawW, drawH);
-          ctx.restore();
-        }
-      }
-    }
-
-    function redrawCanvas(canvas, cssW, cssH, dpr) {
-      if (!canvas || !canvas.width || !canvas.height) return;
-      const ctx = canvas.getContext("2d");
-      ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cssW, cssH);
-
-      const now = Date.now();
-      const persistent = state.drawings[state.currentIndex] || [];
-      for (const s of persistent) {
-        drawSingleStroke(ctx, s, cssW, cssH, computeStrokeAlpha(s, now));
-      }
-      for (const s of state.fadingStrokes) {
-        drawSingleStroke(ctx, s, cssW, cssH, computeStrokeAlpha(s, now));
-      }
-      if (state.activeStroke) {
-        drawSingleStroke(ctx, state.activeStroke, cssW, cssH, computeStrokeAlpha(state.activeStroke, now));
-      }
-      drawZoomLoupe(ctx, cssW, cssH);
-      drawPointer(ctx, cssW, cssH);
-      ctx.restore();
-    }
-
-    function drawZoomLoupe(ctx, cssW, cssH) {
-      if (!state.zoomEnabled || !state.zoomPos) return;
-      const img = els.slideImage;
-      if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
-
-      const px = state.zoomPos.x * cssW;
-      const py = state.zoomPos.y * cssH;
-      const radius = Math.max(48, Math.min(cssW, cssH) * 0.16);
-      const scale = state.zoomScale || 2.0;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(px, py, radius, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.save();
-      ctx.clip();
-
-      // Draw magnified slide image inside the circular loupe
-      const natW = img.naturalWidth;
-      const natH = img.naturalHeight;
-      const srcX = state.zoomPos.x * natW;
-      const srcY = state.zoomPos.y * natH;
-      const drawW = cssW * scale;
-      const drawH = cssH * scale;
-      const dx = px - (srcX / natW) * drawW;
-      const dy = py - (srcY / natH) * drawH;
-      ctx.drawImage(img, dx, dy, drawW, drawH);
-
-      // Draw magnified strokes inside the loupe
-      const now = Date.now();
-      ctx.translate(px - px * scale, py - py * scale);
-      ctx.scale(scale, scale);
-      const persistent = state.drawings[state.currentIndex] || [];
-      for (const s of persistent) {
-        drawSingleStroke(ctx, s, cssW, cssH, computeStrokeAlpha(s, now));
-      }
-      for (const s of state.fadingStrokes) {
-        drawSingleStroke(ctx, s, cssW, cssH, computeStrokeAlpha(s, now));
-      }
-      if (state.activeStroke) {
-        drawSingleStroke(ctx, state.activeStroke, cssW, cssH, computeStrokeAlpha(state.activeStroke, now));
-      }
-      ctx.restore();
-
-      // Loupe border & subtle shadow
-      ctx.beginPath();
-      ctx.arc(px, py, radius, 0, Math.PI * 2);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#31a8ff";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
-      ctx.shadowBlur = 12;
       ctx.stroke();
       ctx.restore();
     }
 
-    function redrawAllCanvases() {
-      const dpr = window.devicePixelRatio || 1;
-      if (els.drawCanvas.width && els.drawCanvas.height) {
-        redrawCanvas(els.drawCanvas, els.drawCanvas.width / dpr, els.drawCanvas.height / dpr, dpr);
+    function renderDrawingsToCtx(ctx, w, h, now) {
+      ctx.clearRect(0, 0, w, h);
+      const saved = state.drawings[state.currentIndex] || [];
+      for (let i = 0; i < saved.length; i++) {
+        drawStrokeOnCtx(ctx, w, h, saved[i], 1);
       }
-      syncPopoutDrawings();
+      for (let i = 0; i < state.fadingStrokes.length; i++) {
+        const fs = state.fadingStrokes[i];
+        const age = now - fs.createdAt;
+        if (age < FADE_HOLD_MS) {
+          drawStrokeOnCtx(ctx, w, h, fs, 1);
+        } else {
+          const t = 1 - (age - FADE_HOLD_MS) / FADE_DURATION_MS;
+          if (t > 0) drawStrokeOnCtx(ctx, w, h, fs, t);
+        }
+      }
+      if (state.activeStroke) {
+        drawStrokeOnCtx(ctx, w, h, state.activeStroke, 1);
+      }
+    }
+
+    function redrawMainCanvas() {
+      const ctx = els.drawCanvas.getContext("2d");
+      if (!ctx) return;
+      renderDrawingsToCtx(ctx, els.drawCanvas.width, els.drawCanvas.height, performance.now());
+      renderLoupe();
     }
 
     function startFadeLoopIfNeeded() {
-      if (state.fadeRafId || state.fadingStrokes.length === 0) return;
-      const tick = () => {
-        const now = Date.now();
+      if (state.fadeRafId) return;
+      function tick() {
+        const now = performance.now();
         state.fadingStrokes = state.fadingStrokes.filter(
-          (s) => !s.completedAt || now - s.completedAt < FADE_HOLD_MS + FADE_OUT_MS
+          (s) => now - s.createdAt < FADE_HOLD_MS + FADE_DURATION_MS
         );
-        redrawAllCanvases();
+        redrawMainCanvas();
+        syncPopoutDrawings(now);
         if (state.fadingStrokes.length > 0) {
           state.fadeRafId = requestAnimationFrame(tick);
         } else {
           state.fadeRafId = null;
         }
-      };
+      }
       state.fadeRafId = requestAnimationFrame(tick);
     }
 
-    function updateCanvasInteraction() {
-      const isDraw = state.tool === "pen" || state.tool === "highlighter" || state.tool === "fade";
-      els.drawCanvas.classList.toggle("drawing-active", isDraw);
-      els.drawCanvas.classList.toggle("pointer-active", state.pointerEnabled);
-      els.drawCanvas.classList.toggle("zoom-active", state.zoomEnabled && !isDraw && !state.pointerEnabled);
+    function getNormalizedCoords(e) {
+      const rect = els.slideImage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      return {
+        x: Math.min(1, Math.max(0, x)),
+        y: Math.min(1, Math.max(0, y)),
+        inside: x >= 0 && x <= 1 && y >= 0 && y <= 1
+      };
     }
 
-    function toggleZoom(forceState) {
-      state.zoomEnabled = typeof forceState === "boolean" ? forceState : !state.zoomEnabled;
-      els.toolZoom.classList.toggle("active", state.zoomEnabled);
-      els.zoomOptions.classList.toggle("hidden", !state.zoomEnabled);
-      if (!state.zoomEnabled) {
-        state.zoomPos = null;
-      }
-      updateCanvasInteraction();
-      redrawAllCanvases();
-    }
-
-    function togglePointer(forceState) {
-      state.pointerEnabled = typeof forceState === "boolean" ? forceState : !state.pointerEnabled;
-      els.toolPointer.classList.toggle("active", state.pointerEnabled);
-      if (!state.pointerEnabled) {
-        state.pointerPos = null;
-      }
-      updateCanvasInteraction();
-      redrawAllCanvases();
+    function updateCanvasCursor() {
+      const drawActive = state.tool !== "off";
+      els.drawCanvas.classList.toggle("interactive", drawActive || state.pointerEnabled);
+      els.drawCanvas.classList.toggle("loupe-cursor", !drawActive && state.loupeEnabled);
     }
 
     function setTool(tool) {
@@ -1530,103 +1386,127 @@
       els.toolPen.classList.toggle("active", tool === "pen");
       els.toolHighlighter.classList.toggle("active", tool === "highlighter");
       els.toolFade.classList.toggle("active", tool === "fade");
-      updateCanvasInteraction();
-      redrawAllCanvases();
+      updateCanvasCursor();
     }
 
-    function getNormalizedPoint(e) {
-      const rect = els.drawCanvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return null;
-      return {
-        x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
-        y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)),
+    // Pointer overlay
+    function renderPointerList() {
+      els.pointerList.innerHTML = "";
+      const laserBtn = document.createElement("button");
+      laserBtn.className = "pointer-item" + (state.activePointerId === "laser" ? " active" : "");
+      laserBtn.title = "レーザーポインター";
+      laserBtn.innerHTML = '<span style="width:12px;height:12px;border-radius:50%;background:#ff2e4c;box-shadow:0 0 6px #ff2e4c;display:block;"></span>';
+      laserBtn.onclick = () => {
+        state.activePointerId = "laser";
+        renderPointerList();
+        updatePointerOverlay();
+        syncPopoutPointer();
       };
+      els.pointerList.appendChild(laserBtn);
+
+      state.pointerList.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "pointer-item" + (state.activePointerId === item.id ? " active" : "");
+        div.title = item.name;
+        const img = document.createElement("img");
+        img.src = item.url;
+        img.alt = item.name;
+        const del = document.createElement("button");
+        del.className = "pointer-del";
+        del.textContent = "×";
+        del.onclick = (e) => {
+          e.stopPropagation();
+          URL.revokeObjectURL(item.url);
+          state.pointerList = state.pointerList.filter((p) => p.id !== item.id);
+          if (state.activePointerId === item.id) state.activePointerId = "laser";
+          renderPointerList();
+          updatePointerOverlay();
+          syncPopoutPointer();
+        };
+        div.onclick = () => {
+          state.activePointerId = item.id;
+          renderPointerList();
+          updatePointerOverlay();
+          syncPopoutPointer();
+        };
+        div.appendChild(img);
+        div.appendChild(del);
+        els.pointerList.appendChild(div);
+      });
     }
 
-    els.drawCanvas.addEventListener("pointerdown", (e) => {
-      if (state.tool === "off" || !state.slides.length) return;
-      const pt = getNormalizedPoint(e);
-      if (!pt) return;
-      e.preventDefault();
-      els.drawCanvas.setPointerCapture(e.pointerId);
-
-      const cssW = els.drawCanvas.getBoundingClientRect().width || 1;
-      const baseWidth = state.tool === "highlighter" ? state.widthPx * 2.5 : state.widthPx;
-      state.activeStroke = {
-        type: state.tool,
-        color: state.color,
-        normWidth: baseWidth / cssW,
-        points: [pt],
-        completedAt: null,
-      };
-      redrawAllCanvases();
-    });
-
-    els.drawCanvas.addEventListener("pointermove", (e) => {
-      const pt = getNormalizedPoint(e);
-      if (state.pointerEnabled) {
-        state.pointerPos = pt;
-      }
-      if (state.zoomEnabled) {
-        state.zoomPos = pt;
-      }
-      if (state.activeStroke && pt) {
-        state.activeStroke.points.push(pt);
-      }
-      if (state.pointerEnabled || state.zoomEnabled || state.activeStroke) {
-        redrawAllCanvases();
-      }
-    });
-
-    els.drawCanvas.addEventListener("pointerleave", () => {
-      let changed = false;
-      if (state.pointerEnabled && state.pointerPos) {
-        state.pointerPos = null;
-        changed = true;
-      }
-      if (state.zoomEnabled && state.zoomPos) {
-        state.zoomPos = null;
-        changed = true;
-      }
-      if (changed) redrawAllCanvases();
-    });
-
-    els.drawCanvas.addEventListener("pointerleave", () => {
-      if (state.pointerEnabled) {
-        state.pointerPos = null;
-        redrawAllCanvases();
-      }
-    });
-
-    function finishStroke(e) {
-      if (!state.activeStroke) return;
-      if (e && els.drawCanvas.hasPointerCapture && els.drawCanvas.hasPointerCapture(e.pointerId)) {
-        els.drawCanvas.releasePointerCapture(e.pointerId);
-      }
-      const stroke = state.activeStroke;
-      state.activeStroke = null;
-      if (stroke.type === "fade") {
-        stroke.completedAt = Date.now();
-        state.fadingStrokes.push(stroke);
-        startFadeLoopIfNeeded();
+    function applyPointerContent(container) {
+      container.innerHTML = "";
+      container.style.width = state.pointerSize + "px";
+      container.style.height = state.pointerSize + "px";
+      if (state.activePointerId === "laser") {
+        const dot = document.createElement("div");
+        dot.className = "laser-dot";
+        dot.style.width = "100%";
+        dot.style.height = "100%";
+        container.appendChild(dot);
       } else {
-        if (!state.drawings[state.currentIndex]) {
-          state.drawings[state.currentIndex] = [];
+        const found = state.pointerList.find((p) => p.id === state.activePointerId);
+        if (found) {
+          const im = document.createElement("img");
+          im.src = found.url;
+          container.appendChild(im);
         }
-        state.drawings[state.currentIndex].push(stroke);
       }
-      redrawAllCanvases();
     }
 
-    els.drawCanvas.addEventListener("pointerup", finishStroke);
-    els.drawCanvas.addEventListener("pointercancel", finishStroke);
-    els.slideImage.addEventListener("load", () => {
-      positionMainCanvas();
-      syncPopoutDrawings();
-    });
-    window.addEventListener("resize", positionMainCanvas);
+    function updatePointerOverlay() {
+      if (!state.pointerEnabled || !state.pointerPos || !els.slideImage.complete) {
+        els.pointerOverlay.style.display = "none";
+        return;
+      }
+      applyPointerContent(els.pointerOverlay);
+      els.pointerOverlay.style.left = (state.pointerPos.x * 100) + "%";
+      els.pointerOverlay.style.top = (state.pointerPos.y * 100) + "%";
+      els.pointerOverlay.style.display = "block";
+    }
 
-    // Pop-out window (bi-directional sync & fit-to-window scaling)
+    // Loupe
+    function renderLoupe() {
+      if (!state.loupeEnabled || !state.pointerPos || !els.slideImage.complete || !els.slideImage.naturalWidth) {
+        els.loupeCanvas.style.display = "none";
+        return;
+      }
+      const imgRect = els.slideImage.getBoundingClientRect();
+      const size = 180;
+      const radius = size / 2;
+      const zoom = state.loupeZoom;
+      const ctx = els.loupeCanvas.getContext("2d");
+      els.loupeCanvas.width = size;
+      els.loupeCanvas.height = size;
+      els.loupeCanvas.style.left = (state.pointerPos.x * 100) + "%";
+      els.loupeCanvas.style.top = (state.pointerPos.y * 100) + "%";
+      els.loupeCanvas.style.display = "block";
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(radius, radius, radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      const sx = state.pointerPos.x * els.slideImage.naturalWidth;
+      const sy = state.pointerPos.y * els.slideImage.naturalHeight;
+      const sw = (size / imgRect.width) * els.slideImage.naturalWidth / zoom;
+      const sh = (size / imgRect.height) * els.slideImage.naturalHeight / zoom;
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(els.slideImage, sx - sw / 2, sy - sh / 2, sw, sh, 0, 0, size, size);
+
+      // Draw overlay canvas inside loupe
+      const dsw = (size / imgRect.width) * els.drawCanvas.width / zoom;
+      const dsh = (size / imgRect.height) * els.drawCanvas.height / zoom;
+      const dsx = state.pointerPos.x * els.drawCanvas.width;
+      const dsy = state.pointerPos.y * els.drawCanvas.height;
+      ctx.drawImage(els.drawCanvas, dsx - dsw / 2, dsy - dsh / 2, dsw, dsh, 0, 0, size, size);
+      ctx.restore();
+    }
+
+    // Pop-out Window
     function openPopout() {
       if (state.popoutWindow && !state.popoutWindow.closed) {
         state.popoutWindow.focus();
@@ -1634,99 +1514,70 @@
         return;
       }
 
-      const win = window.open(
-        "",
-        "slidePopoutWindow",
-        "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
-      );
-
+      const win = window.open("", "slidePopoutWindow", "width=1280,height=720");
       if (!win) {
         showToast("ポップアップがブロックされました。ブラウザ設定で許可してください。");
         return;
       }
 
       state.popoutWindow = win;
-      win.document.open();
-      win.document.write(`<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <title>スライド表示（別ウィンドウ）</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: #000;
-      overflow: hidden;
-    }
-    .stage {
-      width: 100vw;
-      height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
-      position: relative;
-    }
-    #popImg {
-      width: 100vw;
-      height: 100vh;
-      object-fit: contain;
-      display: block;
-      user-select: none;
-    }
-    #popCanvas {
-      position: absolute;
-      pointer-events: none;
-      z-index: 10;
-    }
-    #emptyMsg {
-      color: #94a3b8;
-      font-family: sans-serif;
-      font-size: 14px;
-    }
-    .fs-btn {
-      position: fixed;
-      top: 12px;
-      right: 12px;
-      background: rgba(19, 24, 35, 0.78);
-      color: #f1f5f9;
-      border: 1px solid #2a3347;
-      border-radius: 6px;
-      padding: 6px 12px;
-      font-size: 12px;
-      cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.2s;
-      z-index: 20;
-    }
-    body:hover .fs-btn {
-      opacity: 1;
-    }
-  </style>
-</head>
-<body>
-  <div class="stage" id="popStage">
-    <img id="popImg" alt="" style="display:none;" />
-    <canvas id="popCanvas"></canvas>
-    <div id="emptyMsg">メイン画面でファイルを読み込んでください</div>
-  </div>
-  <button id="popFsBtn" class="fs-btn" type="button">全画面</button>
-</body>
-</html>`);
-      win.document.close();
+      const doc = win.document;
+      doc.open();
+      doc.write("<!DOCTYPE html><html lang='ja'><head><meta charset='UTF-8'><title>スライド表示（別ウィンドウ）</title></head><body></body></html>");
+      doc.close();
 
-      const popFsBtn = win.document.getElementById("popFsBtn");
-      if (popFsBtn) {
-        popFsBtn.addEventListener("click", () => {
-          if (!win.document.fullscreenElement) {
-            win.document.documentElement.requestFullscreen().catch(() => {});
-          } else {
-            win.document.exitFullscreen().catch(() => {});
-          }
-        });
-      }
+      const style = doc.createElement("style");
+      style.textContent = [
+        "* { box-sizing: border-box; margin: 0; padding: 0; }",
+        "html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }",
+        ".stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; background: #000; position: relative; }",
+        ".inner { position: relative; display: inline-flex; align-items: center; justify-content: center; max-width: 100vw; max-height: 100vh; }",
+        "#popImg { width: 100vw; height: 100vh; object-fit: contain; display: none; user-select: none; }",
+        "#popCanvas { position: absolute; left: 0; top: 0; pointer-events: none; }",
+        "#popPointer { position: absolute; pointer-events: none; transform: translate(-50%, -50%); display: none; z-index: 15; }",
+        ".laser-dot { border-radius: 50%; background: radial-gradient(circle, #fff 0%, #ff2e4c 45%, rgba(255,46,76,0) 72%); box-shadow: 0 0 12px #ff2e4c, 0 0 24px rgba(255,46,76,0.7); }",
+        "#popPointer img { width: 100%; height: 100%; object-fit: contain; display: block; }",
+        "#popLoupe { position: absolute; pointer-events: none; border-radius: 50%; border: 2px solid #31a8ff; box-shadow: 0 8px 28px rgba(0,0,0,0.65); display: none; transform: translate(-50%, -50%); z-index: 18; }",
+        "#emptyMsg { color: #94a3b8; font-family: sans-serif; font-size: 14px; }",
+        ".fs-btn { position: fixed; top: 12px; right: 12px; background: rgba(19,24,35,0.78); color: #f1f5f9; border: 1px solid #2a3347; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; opacity: 0; transition: opacity 0.2s; z-index: 30; }",
+        "body:hover .fs-btn { opacity: 1; }"
+      ].join("\n");
+      doc.head.appendChild(style);
+
+      const stage = doc.createElement("div");
+      stage.className = "stage";
+      const popImg = doc.createElement("img");
+      popImg.id = "popImg";
+      const popCanvas = doc.createElement("canvas");
+      popCanvas.id = "popCanvas";
+      const popPointer = doc.createElement("div");
+      popPointer.id = "popPointer";
+      const popLoupe = doc.createElement("canvas");
+      popLoupe.id = "popLoupe";
+      popLoupe.width = 180;
+      popLoupe.height = 180;
+      const emptyMsg = doc.createElement("div");
+      emptyMsg.id = "emptyMsg";
+      emptyMsg.textContent = "メイン画面でファイルを読み込んでください";
+      const fsBtn = doc.createElement("button");
+      fsBtn.className = "fs-btn";
+      fsBtn.textContent = "全画面";
+
+      stage.appendChild(popImg);
+      stage.appendChild(popCanvas);
+      stage.appendChild(popPointer);
+      stage.appendChild(popLoupe);
+      stage.appendChild(emptyMsg);
+      doc.body.appendChild(stage);
+      doc.body.appendChild(fsBtn);
+
+      fsBtn.addEventListener("click", () => {
+        if (!doc.fullscreenElement) {
+          doc.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          doc.exitFullscreen().catch(() => {});
+        }
+      });
 
       win.addEventListener("keydown", (e) => {
         if (e.key === "ArrowRight" || e.key === " ") {
@@ -1739,15 +1590,14 @@
       });
 
       win.addEventListener("resize", () => {
-        syncPopoutDrawings();
+        syncPopoutDrawings(performance.now());
+        syncPopoutPointer();
       });
 
-      const popImgEl = win.document.getElementById("popImg");
-      if (popImgEl) {
-        popImgEl.addEventListener("load", () => {
-          syncPopoutDrawings();
-        });
-      }
+      popImg.addEventListener("load", () => {
+        syncPopoutDrawings(performance.now());
+        syncPopoutPointer();
+      });
 
       els.btnPopout.classList.add("active");
       els.btnPopout.textContent = "別ウィンドウ表示中";
@@ -1764,64 +1614,131 @@
       syncPopout();
     }
 
-    function syncPopoutDrawings() {
-      const win = state.popoutWindow;
-      if (!win || win.closed) return;
-      const stage = win.document.getElementById("popStage");
-      const img = win.document.getElementById("popImg");
-      const canvas = win.document.getElementById("popCanvas");
-      if (!stage || !img || !canvas) return;
-
-      if (!state.slides.length || img.style.display === "none") {
-        canvas.width = 0;
-        canvas.height = 0;
-        return;
+    function getPopoutImageBox(win, popImg) {
+      const vw = win.innerWidth;
+      const vh = win.innerHeight;
+      if (!popImg.naturalWidth || !popImg.naturalHeight) {
+        return { left: 0, top: 0, width: vw, height: vh };
       }
-
-      const stageRect = stage.getBoundingClientRect();
-      const rect = getRenderedImageRect(img, stageRect);
-      if (!rect) return;
-
-      canvas.style.left = `${rect.left}px`;
-      canvas.style.top = `${rect.top}px`;
-      canvas.style.width = `${rect.width}px`;
-      canvas.style.height = `${rect.height}px`;
-      const dpr = win.devicePixelRatio || 1;
-      const targetW = Math.round(rect.width * dpr);
-      const targetH = Math.round(rect.height * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
+      const imgAspect = popImg.naturalWidth / popImg.naturalHeight;
+      const viewAspect = vw / vh;
+      let width = vw;
+      let height = vh;
+      if (viewAspect > imgAspect) {
+        width = vh * imgAspect;
+      } else {
+        height = vw / imgAspect;
       }
-      redrawCanvas(canvas, rect.width, rect.height, dpr);
+      return {
+        left: (vw - width) / 2,
+        top: (vh - height) / 2,
+        width: width,
+        height: height
+      };
     }
 
     function syncPopout() {
       const win = state.popoutWindow;
       if (!win || win.closed) return;
-      const img = win.document.getElementById("popImg");
+      const popImg = win.document.getElementById("popImg");
       const emptyMsg = win.document.getElementById("emptyMsg");
-      if (!img || !emptyMsg) return;
+      if (!popImg || !emptyMsg) return;
 
       if (state.slides.length > 0 && state.slides[state.currentIndex]) {
-        img.src = state.slides[state.currentIndex].url;
-        img.style.display = "block";
+        popImg.src = state.slides[state.currentIndex].url;
+        popImg.style.display = "block";
         emptyMsg.style.display = "none";
       } else {
-        img.removeAttribute("src");
-        img.style.display = "none";
+        popImg.removeAttribute("src");
+        popImg.style.display = "none";
         emptyMsg.style.display = "block";
       }
-      syncPopoutDrawings();
+      syncPopoutDrawings(performance.now());
+      syncPopoutPointer();
     }
 
-    window.addEventListener("beforeunload", () => {
-      if (state.popoutWindow && !state.popoutWindow.closed) {
-        state.popoutWindow.close();
+    function syncPopoutDrawings(now) {
+      const win = state.popoutWindow;
+      if (!win || win.closed) return;
+      const popImg = win.document.getElementById("popImg");
+      const popCanvas = win.document.getElementById("popCanvas");
+      if (!popImg || !popCanvas || popImg.style.display === "none") return;
+      const box = getPopoutImageBox(win, popImg);
+      const dpr = win.devicePixelRatio || 1;
+      popCanvas.style.left = box.left + "px";
+      popCanvas.style.top = box.top + "px";
+      popCanvas.style.width = box.width + "px";
+      popCanvas.style.height = box.height + "px";
+      if (popCanvas.width !== Math.round(box.width * dpr) || popCanvas.height !== Math.round(box.height * dpr)) {
+        popCanvas.width = Math.round(box.width * dpr);
+        popCanvas.height = Math.round(box.height * dpr);
       }
-    });
+      const ctx = popCanvas.getContext("2d");
+      renderDrawingsToCtx(ctx, popCanvas.width, popCanvas.height, now || performance.now());
+    }
 
-    // Events
+    function syncPopoutPointer() {
+      const win = state.popoutWindow;
+      if (!win || win.closed) return;
+      const popImg = win.document.getElementById("popImg");
+      const popCanvas = win.document.getElementById("popCanvas");
+      const popPointer = win.document.getElementById("popPointer");
+      const popLoupe = win.document.getElementById("popLoupe");
+      if (!popImg || !popPointer || !popLoupe) return;
+
+      if (popImg.style.display === "none" || !state.pointerPos) {
+        popPointer.style.display = "none";
+        popLoupe.style.display = "none";
+        return;
+      }
+
+      const box = getPopoutImageBox(win, popImg);
+      const px = box.left + state.pointerPos.x * box.width;
+      const py = box.top + state.pointerPos.y * box.height;
+
+      if (state.pointerEnabled) {
+        applyPointerContent(popPointer);
+        popPointer.style.left = px + "px";
+        popPointer.style.top = py + "px";
+        popPointer.style.display = "block";
+      } else {
+        popPointer.style.display = "none";
+      }
+
+      if (state.loupeEnabled && popImg.naturalWidth) {
+        const size = 180;
+        const radius = size / 2;
+        const zoom = state.loupeZoom;
+        const ctx = popLoupe.getContext("2d");
+        popLoupe.style.left = px + "px";
+        popLoupe.style.top = py + "px";
+        popLoupe.style.display = "block";
+        ctx.clearRect(0, 0, size, size);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(radius, radius, radius, 0, Math.PI * 2);
+        ctx.clip();
+        const sx = state.pointerPos.x * popImg.naturalWidth;
+        const sy = state.pointerPos.y * popImg.naturalHeight;
+        const sw = (size / box.width) * popImg.naturalWidth / zoom;
+        const sh = (size / box.height) * popImg.naturalHeight / zoom;
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(popImg, sx - sw / 2, sy - sh / 2, sw, sh, 0, 0, size, size);
+        if (popCanvas && popCanvas.width > 0) {
+          const dsw = (size / box.width) * popCanvas.width / zoom;
+          const dsh = (size / box.height) * popCanvas.height / zoom;
+          const dsx = state.pointerPos.x * popCanvas.width;
+          const dsy = state.pointerPos.y * popCanvas.height;
+          ctx.drawImage(popCanvas, dsx - dsw / 2, dsy - dsh / 2, dsw, dsh, 0, 0, size, size);
+        }
+        ctx.restore();
+      } else {
+        popLoupe.style.display = "none";
+      }
+    }
+
+    // Event Bindings
     els.btnAdd.onclick = () => els.fileInput.click();
     els.btnSelectEmpty.onclick = () => els.fileInput.click();
     els.fileInput.onchange = (e) => handleFiles(e.target.files);
@@ -1842,8 +1759,99 @@
     };
 
     els.btnPopout.onclick = openPopout;
+
+    // Guide Modal
+    function openGuideModal() {
+      els.guideModal.classList.remove("hidden");
+    }
+    function closeGuideModal() {
+      els.guideModal.classList.add("hidden");
+    }
+    els.btnGuide.onclick = openGuideModal;
+    els.btnGuideClose.onclick = closeGuideModal;
+    els.btnGuideCloseX.onclick = closeGuideModal;
+    els.guideModal.addEventListener("click", (e) => {
+      if (e.target === els.guideModal) closeGuideModal();
+    });
+
     els.btnPrev.onclick = prevSlide;
     els.btnNext.onclick = nextSlide;
+
+    els.toolOff.onclick = () => setTool("off");
+    els.toolPen.onclick = () => setTool("pen");
+    els.toolHighlighter.onclick = () => setTool("highlighter");
+    els.toolFade.onclick = () => setTool("fade");
+
+    document.querySelectorAll(".color-swatch").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".color-swatch").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.color = btn.getAttribute("data-color");
+      };
+    });
+
+    els.lineWidth.oninput = (e) => {
+      state.lineWidth = Number(e.target.value);
+    };
+
+    els.btnUndo.onclick = () => {
+      const list = state.drawings[state.currentIndex];
+      if (list && list.length) {
+        list.pop();
+        redrawMainCanvas();
+        syncPopoutDrawings(performance.now());
+      }
+    };
+
+    els.btnClearDraw.onclick = () => {
+      state.drawings[state.currentIndex] = [];
+      state.fadingStrokes = [];
+      redrawMainCanvas();
+      syncPopoutDrawings(performance.now());
+    };
+
+    els.btnPointer.onclick = () => {
+      state.pointerEnabled = !state.pointerEnabled;
+      els.btnPointer.classList.toggle("active", state.pointerEnabled);
+      updateCanvasCursor();
+      updatePointerOverlay();
+      syncPopoutPointer();
+    };
+
+    els.btnAddPointerPng.onclick = () => els.pointerPngInput.click();
+    els.pointerPngInput.onchange = (e) => {
+      const files = Array.from(e.target.files || []);
+      files.forEach((f) => {
+        const id = "ptr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        state.pointerList.push({ id: id, name: f.name, url: URL.createObjectURL(f) });
+        state.activePointerId = id;
+      });
+      renderPointerList();
+      updatePointerOverlay();
+      syncPopoutPointer();
+      els.pointerPngInput.value = "";
+    };
+
+    els.pointerSize.oninput = (e) => {
+      state.pointerSize = Number(e.target.value);
+      updatePointerOverlay();
+      syncPopoutPointer();
+    };
+
+    els.btnLoupe.onclick = () => {
+      state.loupeEnabled = !state.loupeEnabled;
+      els.btnLoupe.classList.toggle("active", state.loupeEnabled);
+      updateCanvasCursor();
+      renderLoupe();
+      syncPopoutPointer();
+    };
+
+    els.loupeZoom.oninput = (e) => {
+      state.loupeZoom = Number(e.target.value);
+      els.loupeZoomLabel.textContent = state.loupeZoom.toFixed(1) + "x";
+      renderLoupe();
+      syncPopoutPointer();
+    };
 
     els.btnAutoPlay.onclick = () => {
       if (state.autoPlay) stopAutoPlay();
@@ -1860,6 +1868,10 @@
     els.btnThumbs.onclick = () => {
       state.showThumbs = !state.showThumbs;
       renderThumbnails();
+      requestAnimationFrame(() => {
+        resizeDrawCanvas();
+        redrawMainCanvas();
+      });
     };
     els.btnFullscreen.onclick = () => {
       if (!document.fullscreenElement) {
@@ -1869,59 +1881,91 @@
       }
     };
 
-    // Drawing & Pointer toolbar events
-    els.toolOff.onclick = () => setTool("off");
-    els.toolPointer.onclick = () => togglePointer();
-    els.toolZoom.onclick = () => toggleZoom();
-    els.zoomScale.oninput = (e) => {
-      state.zoomScale = Number(e.target.value);
-      els.zoomScaleLabel.textContent = `${state.zoomScale.toFixed(1)}x`;
-      redrawAllCanvases();
-    };
-    els.toolPen.onclick = () => setTool("pen");
-    els.toolHighlighter.onclick = () => setTool("highlighter");
-    els.toolFade.onclick = () => setTool("fade");
+    // Canvas & Stage Pointer Events
+    els.stageInner.addEventListener("pointermove", (e) => {
+      const pos = getNormalizedCoords(e);
+      if (!pos) return;
+      state.pointerPos = pos.inside ? { x: pos.x, y: pos.y } : null;
+      updatePointerOverlay();
+      renderLoupe();
+      syncPopoutPointer();
 
-    els.btnAddPointerPng.onclick = () => els.pointerPngInput.click();
-    els.pointerPngInput.onchange = (e) => handlePointerPngFiles(e.target.files);
-    els.pointerSize.oninput = (e) => {
-      state.pointerSizePx = Number(e.target.value);
-      els.pointerSizeLabel.textContent = `${state.pointerSizePx}px`;
-      redrawAllCanvases();
-    };
-
-    els.colorSwatches.querySelectorAll(".color-swatch").forEach((btn) => {
-      btn.onclick = () => {
-        state.color = btn.dataset.color;
-        els.colorSwatches.querySelectorAll(".color-swatch").forEach((b) =>
-          b.classList.toggle("active", b === btn)
-        );
-      };
+      if (state.isDrawing && state.activeStroke) {
+        state.activeStroke.points.push({ x: pos.x, y: pos.y });
+        redrawMainCanvas();
+        syncPopoutDrawings(performance.now());
+      }
     });
 
-    els.penWidth.oninput = (e) => {
-      state.widthPx = Number(e.target.value);
-      els.penWidthLabel.textContent = `${state.widthPx}px`;
-    };
+    els.stageInner.addEventListener("pointerleave", () => {
+      state.pointerPos = null;
+      updatePointerOverlay();
+      renderLoupe();
+      syncPopoutPointer();
+    });
 
-    els.btnUndo.onclick = () => {
-      const list = state.drawings[state.currentIndex];
-      if (list && list.length) {
-        list.pop();
-        redrawAllCanvases();
-      }
-    };
+    els.drawCanvas.addEventListener("pointerdown", (e) => {
+      if (state.tool === "off") return;
+      const pos = getNormalizedCoords(e);
+      if (!pos || !pos.inside) return;
+      state.isDrawing = true;
+      els.drawCanvas.setPointerCapture(e.pointerId);
+      state.activeStroke = {
+        tool: state.tool,
+        color: state.color,
+        width: state.lineWidth,
+        points: [{ x: pos.x, y: pos.y }],
+        createdAt: performance.now()
+      };
+      redrawMainCanvas();
+      syncPopoutDrawings(performance.now());
+    });
 
-    els.btnClearDraw.onclick = () => {
-      if (state.drawings[state.currentIndex]) {
-        state.drawings[state.currentIndex] = [];
+    function finishStroke() {
+      if (!state.isDrawing || !state.activeStroke) return;
+      state.isDrawing = false;
+      const stroke = state.activeStroke;
+      state.activeStroke = null;
+      if (stroke.tool === "fade") {
+        stroke.createdAt = performance.now();
+        state.fadingStrokes.push(stroke);
+        startFadeLoopIfNeeded();
+      } else {
+        if (!state.drawings[state.currentIndex]) {
+          state.drawings[state.currentIndex] = [];
+        }
+        state.drawings[state.currentIndex].push(stroke);
       }
-      state.fadingStrokes = [];
-      redrawAllCanvases();
-    };
+      redrawMainCanvas();
+      syncPopoutDrawings(performance.now());
+    }
+
+    els.drawCanvas.addEventListener("pointerup", finishStroke);
+    els.drawCanvas.addEventListener("pointercancel", finishStroke);
+
+    window.addEventListener("resize", () => {
+      resizeDrawCanvas();
+      redrawMainCanvas();
+    });
+
+    els.slideImage.addEventListener("load", () => {
+      resizeDrawCanvas();
+      redrawMainCanvas();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (state.popoutWindow && !state.popoutWindow.closed) {
+        state.popoutWindow.close();
+      }
+    });
 
     // Keyboard shortcuts
     window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !els.guideModal.classList.contains("hidden")) {
+        closeGuideModal();
+        return;
+      }
+      if (!els.guideModal.classList.contains("hidden")) return;
       if (!state.slides.length || state.mode !== "slide") return;
       if (e.key === "ArrowRight" || e.key === " ") {
         e.preventDefault();
@@ -1932,7 +1976,7 @@
       }
     });
 
-    // Drag & Drop across the whole window
+    // Drag & Drop
     document.body.addEventListener("dragover", (e) => {
       e.preventDefault();
       els.dropzone.classList.add("dragover");
