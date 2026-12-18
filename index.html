@@ -250,6 +250,11 @@
       cursor: none;
     }
 
+    #drawCanvas.zoom-active {
+      pointer-events: auto;
+      cursor: zoom-in;
+    }
+
     /* Drawing Toolbar */
     .draw-toolbar {
       background: var(--bg-surface);
@@ -540,9 +545,17 @@
         <div class="draw-group">
           <button id="toolOff" class="active" title="選択・描画オフ">選択(OFF)</button>
           <button id="toolPointer" title="ポインター（別ウィンドウにも同期）">ポインター</button>
+          <button id="toolZoom" title="拡大鏡（ルーペ）表示（別ウィンドウにも同期）">拡大</button>
           <button id="toolPen" title="通常ペン">ペン</button>
           <button id="toolHighlighter" title="蛍光ペン（半透明）">蛍光</button>
           <button id="toolFade" title="フェードペン（自動で消える）">フェード</button>
+        </div>
+
+        <!-- Zoom Options -->
+        <div class="draw-group hidden" id="zoomOptions">
+          <span style="font-size:12px;color:var(--text-muted);">倍率</span>
+          <input id="zoomScale" class="width-range" type="range" min="1.5" max="4" step="0.5" value="2" />
+          <span id="zoomScaleLabel" class="width-label">2.0x</span>
         </div>
 
         <!-- Pointer Options -->
@@ -642,6 +655,10 @@
       pointerSizePx: 36,
       customPointers: [], // { id, name, url, img }
       selectedPointerId: "laser", // "laser" | custom id
+      // Zoom (loupe) state
+      zoomEnabled: false,
+      zoomPos: null, // { x, y } normalized 0..1
+      zoomScale: 2.0,
     };
 
     const FADE_HOLD_MS = 2000;
@@ -666,6 +683,10 @@
       drawCanvas: document.getElementById("drawCanvas"),
       toolOff: document.getElementById("toolOff"),
       toolPointer: document.getElementById("toolPointer"),
+      toolZoom: document.getElementById("toolZoom"),
+      zoomOptions: document.getElementById("zoomOptions"),
+      zoomScale: document.getElementById("zoomScale"),
+      zoomScaleLabel: document.getElementById("zoomScaleLabel"),
       toolPen: document.getElementById("toolPen"),
       toolHighlighter: document.getElementById("toolHighlighter"),
       toolFade: document.getElementById("toolFade"),
@@ -1019,6 +1040,7 @@
       state.fadingStrokes = [];
       state.activeStroke = null;
       state.pointerPos = null;
+      state.zoomPos = null;
       renderAll();
       syncPopout();
     }
@@ -1389,7 +1411,63 @@
       if (state.activeStroke) {
         drawSingleStroke(ctx, state.activeStroke, cssW, cssH, computeStrokeAlpha(state.activeStroke, now));
       }
+      drawZoomLoupe(ctx, cssW, cssH);
       drawPointer(ctx, cssW, cssH);
+      ctx.restore();
+    }
+
+    function drawZoomLoupe(ctx, cssW, cssH) {
+      if (!state.zoomEnabled || !state.zoomPos) return;
+      const img = els.slideImage;
+      if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
+
+      const px = state.zoomPos.x * cssW;
+      const py = state.zoomPos.y * cssH;
+      const radius = Math.max(48, Math.min(cssW, cssH) * 0.16);
+      const scale = state.zoomScale || 2.0;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.save();
+      ctx.clip();
+
+      // Draw magnified slide image inside the circular loupe
+      const natW = img.naturalWidth;
+      const natH = img.naturalHeight;
+      const srcX = state.zoomPos.x * natW;
+      const srcY = state.zoomPos.y * natH;
+      const drawW = cssW * scale;
+      const drawH = cssH * scale;
+      const dx = px - (srcX / natW) * drawW;
+      const dy = py - (srcY / natH) * drawH;
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+
+      // Draw magnified strokes inside the loupe
+      const now = Date.now();
+      ctx.translate(px - px * scale, py - py * scale);
+      ctx.scale(scale, scale);
+      const persistent = state.drawings[state.currentIndex] || [];
+      for (const s of persistent) {
+        drawSingleStroke(ctx, s, cssW, cssH, computeStrokeAlpha(s, now));
+      }
+      for (const s of state.fadingStrokes) {
+        drawSingleStroke(ctx, s, cssW, cssH, computeStrokeAlpha(s, now));
+      }
+      if (state.activeStroke) {
+        drawSingleStroke(ctx, state.activeStroke, cssW, cssH, computeStrokeAlpha(state.activeStroke, now));
+      }
+      ctx.restore();
+
+      // Loupe border & subtle shadow
+      ctx.beginPath();
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#31a8ff";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+      ctx.shadowBlur = 12;
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -1422,6 +1500,18 @@
       const isDraw = state.tool === "pen" || state.tool === "highlighter" || state.tool === "fade";
       els.drawCanvas.classList.toggle("drawing-active", isDraw);
       els.drawCanvas.classList.toggle("pointer-active", state.pointerEnabled);
+      els.drawCanvas.classList.toggle("zoom-active", state.zoomEnabled && !isDraw && !state.pointerEnabled);
+    }
+
+    function toggleZoom(forceState) {
+      state.zoomEnabled = typeof forceState === "boolean" ? forceState : !state.zoomEnabled;
+      els.toolZoom.classList.toggle("active", state.zoomEnabled);
+      els.zoomOptions.classList.toggle("hidden", !state.zoomEnabled);
+      if (!state.zoomEnabled) {
+        state.zoomPos = null;
+      }
+      updateCanvasInteraction();
+      redrawAllCanvases();
     }
 
     function togglePointer(forceState) {
@@ -1477,12 +1567,28 @@
       if (state.pointerEnabled) {
         state.pointerPos = pt;
       }
+      if (state.zoomEnabled) {
+        state.zoomPos = pt;
+      }
       if (state.activeStroke && pt) {
         state.activeStroke.points.push(pt);
       }
-      if (state.pointerEnabled || state.activeStroke) {
+      if (state.pointerEnabled || state.zoomEnabled || state.activeStroke) {
         redrawAllCanvases();
       }
+    });
+
+    els.drawCanvas.addEventListener("pointerleave", () => {
+      let changed = false;
+      if (state.pointerEnabled && state.pointerPos) {
+        state.pointerPos = null;
+        changed = true;
+      }
+      if (state.zoomEnabled && state.zoomPos) {
+        state.zoomPos = null;
+        changed = true;
+      }
+      if (changed) redrawAllCanvases();
     });
 
     els.drawCanvas.addEventListener("pointerleave", () => {
@@ -1766,6 +1872,12 @@
     // Drawing & Pointer toolbar events
     els.toolOff.onclick = () => setTool("off");
     els.toolPointer.onclick = () => togglePointer();
+    els.toolZoom.onclick = () => toggleZoom();
+    els.zoomScale.oninput = (e) => {
+      state.zoomScale = Number(e.target.value);
+      els.zoomScaleLabel.textContent = `${state.zoomScale.toFixed(1)}x`;
+      redrawAllCanvases();
+    };
     els.toolPen.onclick = () => setTool("pen");
     els.toolHighlighter.onclick = () => setTool("highlighter");
     els.toolFade.onclick = () => setTool("fade");
