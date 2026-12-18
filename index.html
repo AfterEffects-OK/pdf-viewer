@@ -629,14 +629,15 @@
       loop: true,
       popoutWindow: null,
       // Drawing state
-      tool: "off", // "off" | "pointer" | "pen" | "highlighter" | "fade"
+      tool: "off", // "off" | "pen" | "highlighter" | "fade"
       color: "#facc15",
       widthPx: 6,
       drawings: {}, // { [slideIndex]: Stroke[] }
       fadingStrokes: [], // Stroke[] with completedAt timestamp
       activeStroke: null,
       fadeRafId: null,
-      // Pointer state
+      // Pointer state (independent toggle so it works together with pens)
+      pointerEnabled: false,
       pointerPos: null, // { x, y } normalized 0..1
       pointerSizePx: 36,
       customPointers: [], // { id, name, url, img }
@@ -1084,7 +1085,7 @@
       laserBtn.appendChild(dot);
       laserBtn.onclick = () => {
         state.selectedPointerId = "laser";
-        setTool("pointer");
+        if (!state.pointerEnabled) togglePointer(true);
         renderPointerList();
         redrawAllCanvases();
       };
@@ -1119,7 +1120,7 @@
 
         item.onclick = () => {
           state.selectedPointerId = ptr.id;
-          setTool("pointer");
+          if (!state.pointerEnabled) togglePointer(true);
           renderPointerList();
           redrawAllCanvases();
         };
@@ -1143,7 +1144,7 @@
         state.selectedPointerId = id;
       }
       els.pointerPngInput.value = "";
-      setTool("pointer");
+      if (!state.pointerEnabled) togglePointer(true);
       renderPointerList();
       redrawAllCanvases();
       showToast(`${files.length} 件のポインターPNGを追加しました`);
@@ -1328,7 +1329,7 @@
     }
 
     function drawPointer(ctx, cssW, cssH) {
-      if (state.tool !== "pointer" || !state.pointerPos) return;
+      if (!state.pointerEnabled || !state.pointerPos) return;
       const px = state.pointerPos.x * cssW;
       const py = state.pointerPos.y * cssH;
 
@@ -1417,20 +1418,29 @@
       state.fadeRafId = requestAnimationFrame(tick);
     }
 
+    function updateCanvasInteraction() {
+      const isDraw = state.tool === "pen" || state.tool === "highlighter" || state.tool === "fade";
+      els.drawCanvas.classList.toggle("drawing-active", isDraw);
+      els.drawCanvas.classList.toggle("pointer-active", state.pointerEnabled);
+    }
+
+    function togglePointer(forceState) {
+      state.pointerEnabled = typeof forceState === "boolean" ? forceState : !state.pointerEnabled;
+      els.toolPointer.classList.toggle("active", state.pointerEnabled);
+      if (!state.pointerEnabled) {
+        state.pointerPos = null;
+      }
+      updateCanvasInteraction();
+      redrawAllCanvases();
+    }
+
     function setTool(tool) {
       state.tool = tool;
       els.toolOff.classList.toggle("active", tool === "off");
-      els.toolPointer.classList.toggle("active", tool === "pointer");
       els.toolPen.classList.toggle("active", tool === "pen");
       els.toolHighlighter.classList.toggle("active", tool === "highlighter");
       els.toolFade.classList.toggle("active", tool === "fade");
-
-      const isDraw = tool === "pen" || tool === "highlighter" || tool === "fade";
-      els.drawCanvas.classList.toggle("drawing-active", isDraw);
-      els.drawCanvas.classList.toggle("pointer-active", tool === "pointer");
-      if (tool !== "pointer") {
-        state.pointerPos = null;
-      }
+      updateCanvasInteraction();
       redrawAllCanvases();
     }
 
@@ -1444,7 +1454,7 @@
     }
 
     els.drawCanvas.addEventListener("pointerdown", (e) => {
-      if (state.tool === "off" || state.tool === "pointer" || !state.slides.length) return;
+      if (state.tool === "off" || !state.slides.length) return;
       const pt = getNormalizedPoint(e);
       if (!pt) return;
       e.preventDefault();
@@ -1463,20 +1473,20 @@
     });
 
     els.drawCanvas.addEventListener("pointermove", (e) => {
-      if (state.tool === "pointer") {
-        state.pointerPos = getNormalizedPoint(e);
-        redrawAllCanvases();
-        return;
-      }
-      if (!state.activeStroke) return;
       const pt = getNormalizedPoint(e);
-      if (!pt) return;
-      state.activeStroke.points.push(pt);
-      redrawAllCanvases();
+      if (state.pointerEnabled) {
+        state.pointerPos = pt;
+      }
+      if (state.activeStroke && pt) {
+        state.activeStroke.points.push(pt);
+      }
+      if (state.pointerEnabled || state.activeStroke) {
+        redrawAllCanvases();
+      }
     });
 
     els.drawCanvas.addEventListener("pointerleave", () => {
-      if (state.tool === "pointer") {
+      if (state.pointerEnabled) {
         state.pointerPos = null;
         redrawAllCanvases();
       }
@@ -1755,7 +1765,7 @@
 
     // Drawing & Pointer toolbar events
     els.toolOff.onclick = () => setTool("off");
-    els.toolPointer.onclick = () => setTool("pointer");
+    els.toolPointer.onclick = () => togglePointer();
     els.toolPen.onclick = () => setTool("pen");
     els.toolHighlighter.onclick = () => setTool("highlighter");
     els.toolFade.onclick = () => setTool("fade");
